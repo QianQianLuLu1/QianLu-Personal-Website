@@ -1,0 +1,100 @@
+---
+import { Image, Moon, Sun, ChevronDown } from 'lucide-react';
+import type { Lang } from '../../i18n/ui';
+import { assets } from '../../data/meow';
+import Screenshot from './Screenshot.astro';
+import Radio from './Radio.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const finishes = [
+  ['real', zh ? '真实' : 'Real'],
+  ['natural', zh ? '自然' : 'Natural'],
+  ['soft', zh ? '柔和' : 'Soft']
+];
+---
+<div class="ms-appearance">
+  <div class="preview">
+    <img src={assets + 'sample-04.webp'} alt="" loading="lazy" width="840" height="473" />
+    <div class="glass">
+      <span><Image size={17} aria-hidden="true" /> {zh ? '月夜合影' : 'Moonlit portrait'}</span>
+      <strong>50 mm &nbsp; ƒ/2.8</strong>
+    </div>
+  </div>
+  <div class="options">
+    <p>{zh ? '在同一张原片上试试三档玻璃。这里的预览只改变示意图，客户端还可跟随 Windows 切换主题。' : 'Compare all three finishes on one photo. These controls affect only the example. The app can also follow Windows.'}</p>
+    <fieldset>
+      <legend>{zh ? '主题' : 'Theme'}</legend>
+      <div>
+        <label><Radio name="ms-theme" value="day" checked /><Sun size={16} aria-hidden="true" />{zh ? '日间' : 'Light'}</label>
+        <label><Radio name="ms-theme" value="night" /><Moon size={16} aria-hidden="true" />{zh ? '夜间' : 'Dark'}</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{zh ? '材质' : 'Finish'}</legend>
+      <div>
+        {finishes.map(([key, title]) => <label>
+          <Radio name="ms-finish" value={key} checked={key === 'natural'} />{title}
+        </label>)}
+      </div>
+    </fieldset>
+  </div>
+</div>
+<details>
+  <summary>{zh ? '查看客户端设置和动效选项' : 'View app settings and motion options'}<ChevronDown size={16} aria-hidden="true" /></summary>
+  <p>{zh
+    ? '在「设置 → 外观」开启点触光感。交互动效有自动、完整、精简和关闭四档。自动跟随系统的减少动态效果偏好，控件、导航、浮层、加载和图库五组可单独开关。'
+    : 'Turn on touch feedback in Settings → Appearance. Choose Auto, Full, Reduced or Off. Auto follows the system motion preference. Adjust controls, navigation, overlays, loading and gallery motion separately.'}</p>
+  <div class="shots">
+    <Screenshot lang={lang} shot="appearance-natural" />
+    <Screenshot lang={lang} shot="night" />
+  </div>
+</details>
+<style>
+  .ms-appearance { display: grid; grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr); align-items: center; gap: clamp(1rem, 3vw, 2.35rem); }
+  .preview { display: grid; position: relative; place-items: end start; overflow: hidden; border-radius: var(--radius-card, 1.5rem); isolation: isolate; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; }
+  .glass {
+    --wash: 76%;
+    --filter: blur(5px) saturate(1.08);
+    --ground: #fff;
+    --text: #151d2a;
+    display: grid; gap: .22rem;
+    position: absolute; left: 5%; bottom: 9%;
+    border: 1px solid rgb(255 255 255 / 58%);
+    color: var(--text); padding: .9rem 1.25rem; border-radius: 1.1rem;
+    background: color-mix(in srgb, var(--ground) var(--wash), transparent);
+    box-shadow: inset 0 1px 2px #fff5, 0 10px 30px #12121e26;
+    backdrop-filter: var(--filter);
+    transition: background-color var(--duration-base), color var(--duration-base), backdrop-filter var(--duration-travel);
+  }
+  .ms-appearance:has([value="night"]:checked) .glass { --ground: #0f1623; --text: white; }
+  .ms-appearance:has([value="real"]:checked) .glass { --wash: 58%; --filter: none; }
+  .ms-appearance:has([value="soft"]:checked) .glass { --wash: 86%; --filter: blur(30px) saturate(.4); }
+  .glass span { display: flex; gap: .45rem; font-size: .88rem; align-items: center; }
+  .glass strong { font-size: clamp(1.1rem, 1.7vw, 1.55rem); font-variant-numeric: tabular-nums; }
+  p { color: var(--ink-soft); line-height: 1.75; }
+  fieldset { min-width: 0; margin-top: 1rem; }
+  legend { margin-bottom: .4rem; font-size: .875rem; font-weight: 560; }
+  fieldset div { display: flex; padding: 3px; background: var(--surface-muted); border-radius: 1rem; }
+  label { position: relative; display: flex; flex: 1; gap: .45rem; align-items: center; min-height: 44px; justify-content: center; cursor: pointer; font-size: .94rem; border-radius: .85rem; }
+  label { isolation: isolate; --choice-fill: var(--surface); transition: color var(--duration-fast) var(--motion-ui); }
+  @media (hover: hover) and (pointer: fine) {
+    label:hover, summary:hover { color: var(--accent); }
+  }
+  label:has(:checked) { color: var(--accent); background: var(--surface); box-shadow: 0 2px 5px #12283a15; font-weight: 620; }
+  details { margin-top: 1.5rem; border-block: 1px solid var(--line); }
+  summary { display: flex; min-height: 3.25rem; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 560; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(svg) { flex: none; }
+  details[open] summary :global(svg) { rotate: 180deg; }
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; padding-block: 1rem 1.5rem; }
+  details:not([open]) .shots { display: none; }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .glass { background: var(--ground); backdrop-filter: none; }
+  }
+  @media (max-width: 767px) {
+    .ms-appearance, .shots { grid-template-columns: minmax(0,1fr); }
+    .glass { padding: .6rem .9rem; }
+  }
+</style>

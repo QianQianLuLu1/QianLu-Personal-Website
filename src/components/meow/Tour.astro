@@ -1,0 +1,110 @@
+---
+import { Aperture, CheckCheck, ChevronDown, FolderPlus, Images, Puzzle, ArrowRight } from 'lucide-react';
+import { meowTool, tour, screens } from '../../data/meow';
+import type { Lang } from '../../i18n/ui';
+import Screenshot from './Screenshot.astro';
+import Choice from './Choice.astro';
+import ExportExample from './ExportExample.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const content = meowTool.content[lang];
+const icons = [FolderPlus, Images, CheckCheck, Aperture, Puzzle];
+const stats = zh
+  ? [['地点','花愿镇'], ['游戏时间','16:20'], ['焦距','50 mm'], ['光圈','ƒ/2.8']]
+  : [['Location','Florawish'], ['Game time','16:20'], ['Focal length','50 mm'], ['Aperture','ƒ/2.8']];
+const extra = zh ? [
+  ['增量扫描与全量重扫', '粘贴路径即可添加文件夹，之后可单独启停。手动扫描可选目录、看进度或中止。全量重扫会重新比对文件，保留分类和主动删除记录。连续两次找不到的文件才标为缺失。'],
+  ['收藏轮播与大图快捷键', '侧栏可收为图标或悬浮球。点「首页」看收藏轮播，下滑返回画廊。大图可旋转 90°，按左右键翻页，空格放映，Esc 退出。录屏可拖动进度、循环、全屏播放，空格可暂停。'],
+  ['游戏档案、分类与搜索', '给不同 UID 设置昵称，为嵌套分类换色、移动或排序。删除分类只清除标记，无法撤销。可添加收藏、评分、标签和备注，按文件名、路径、标签或备注检索。启动器缓存藏在「全部来源」里。'],
+  ['离线解码器 1.1.0', '正式版内置。原片还可包含坐标、天气、风向、滤镜、灯光、角色动作与 EXIF。参数缺失时可重新检测原片。插件能在本机解析搭配码、家园码与配饰，导入或导出 v1 参数归档。'],
+  ['启停与更新', '默认界面和解码器始终启用。外部插件可停用或升级，卸载前请备份插件私有数据。']
+] : [
+  ['Incremental and full scans', 'Paste a folder path and turn each folder on or off. Choose folders, check progress or stop a manual scan. A full rescan keeps categories and intentional deletions. Files are marked missing after two unsuccessful checks.'],
+  ['Favorites and viewer shortcuts', 'Collapse the sidebar to icons or a floating button. Open Home for a favorites carousel and scroll down to return. Rotate a photo 90°, use the arrows to browse, Space for a slideshow and Esc to exit. Seek, loop, watch full screen or press Space to pause a clip.'],
+  ['Profiles, categories and search', 'Name each UID and move, recolor or sort nested categories. Deleting a category clears its labels permanently. Add favorites, ratings, tags and notes. Search by file name, path, tag or note. Choose All sources to include launcher cache files.'],
+  ['Offline decoder 1.1.0', 'Included in stable. Originals can also contain coordinates, weather, wind, filter, lighting, pose and EXIF data. Recheck the original if fields are missing. Plugins can read outfit and housing codes and accessories locally, and import or export v1 archives.'],
+  ['Updates and removal', 'The default UI and decoder stay enabled. You can disable or upgrade extensions. Back up their private data before removal.']
+];
+---
+<p class="ms-note">{zh ? '选一步查看操作，点开截图可放大细看。' : 'Choose a step to see it in the app. Select a screenshot to enlarge it.'}</p>
+<div class="ms-picker ms-steps" role="group" aria-label={zh ? '照片操作流程' : 'Photo workflow'}>
+  {tour.map((shot, i) => (
+    <Choice name="ms-tour" value={shot} label={content.features[i].title} icon={icons[i]} selected={shot === 'camera'}>
+      <div class="ms-split">
+        <Screenshot lang={lang} shot={shot} />
+        <div>
+          <h3>{shot === 'gallery' ? (zh ? '浏览照片与录屏' : 'Browse photos and clips') : screens[shot][lang]}</h3>
+          <p>{content.features[i].description}</p>
+          {shot === 'camera' && (
+            <dl>
+              {stats.map(([term, value]) => <div><dt>{term}</dt><dd>{value}</dd></div>)}
+            </dl>
+          )}
+          <details>
+            <summary>{extra[i][0]}<ChevronDown size={16} aria-hidden="true" /></summary>
+            <p>{extra[i][1]}</p>
+          </details>
+        </div>
+      </div>
+    </Choice>
+  ))}
+</div>
+<div class="ms-file-notes">
+  <details>
+    <summary>{zh ? '导出副本和撤销操作' : 'Exporting copies and undoing changes'}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <p>{zh
+      ? '在详情中点文件名可重命名，在大图工具栏可定位原件或导出副本。「设置 → 操作历史」可撤销重命名和移动。'
+      : 'Select the name in Details to rename a file. Use the viewer toolbar to locate the original or export a copy. Undo renames and moves in Settings → Operation history.'}</p>
+    <ExportExample lang={lang} />
+    <p>{zh
+      ? '在「设置 → 通用」指定命名模板。导出目录留空时每次询问，客户端会补齐扩展名，遇到同名文件自动加序号。'
+      : 'Choose a template in Settings → General. Leave the destination blank to pick it each time. The app supplies missing extensions and adds a number to avoid overwriting an existing file.'}</p>
+  </details>
+  <details>
+    <summary>{zh ? '移除文件夹后，照片去了哪里？' : 'What happens when you remove a folder?'}<ChevronDown size={16} aria-hidden="true" /></summary>
+    { (zh ? [['移除目录', '隐藏照片', '重新添加并扫描'], ['主动删除', '图库回收站', '还原选中项']] :
+      [['Remove folder', 'Hidden items', 'Add and rescan'], ['Delete photo', 'Album trash', 'Restore selection']]).map(steps => (
+      <ol>{steps.map((step,i) => <li>{i > 0 && <ArrowRight size={16} aria-hidden="true" />}{step}</li>)}</ol>
+    ))}
+    <p>{zh
+      ? '两个分区都能预览、批量还原或确认删除。重新添加目录只找回因移除来源而隐藏的照片。清空图库回收站只处理主动删除项，默认送入 Windows 回收站。'
+      : 'Both sections let you preview, restore in bulk or confirm deletion. Adding a folder again restores only items hidden by its removal. Emptying album trash sends only items you explicitly deleted to the Windows Recycle Bin.'}</p>
+    <p>{zh
+      ? '勾选跳过系统回收站会直接删除磁盘文件，配套小图和同名游戏截图也可能一并删除。'
+      : 'Bypassing the Windows Recycle Bin permanently deletes files. Companion thumbnails and game screenshots with the same name may also be removed.'}</p>
+  </details>
+</div>
+<style>
+  .ms-note { color: var(--muted); margin: -.45rem 0 1.4rem; font-size: .92rem; }
+  .ms-steps { --choices: 5; row-gap: 1.5rem; column-gap: 1.35rem; }
+  .ms-steps :global(.ms-choice:not(:last-of-type))::after {
+    content: ''; position: absolute; top: 50%; right: -.8rem; width: .38rem; height: .38rem;
+    border-top: 1px solid var(--muted); border-right: 1px solid var(--muted); rotate: 45deg; translate: 0 -50%;
+  }
+  .ms-split { display: grid; align-items: center; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(1.5rem, 2.6vw, 2.4rem); }
+  h3 { font-size: 1.28rem; letter-spacing: -.02em; font-weight: 640; line-height: 1.35; }
+  p { margin-top: .7rem; color: var(--ink-soft); line-height: 1.75; text-wrap: pretty; }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .8rem; margin: 1rem 0; }
+  dt { font-size: .8rem; color: var(--muted); }
+  dd { font-weight: 590; font-size: 1.13rem; font-variant-numeric: tabular-nums; }
+  summary { display: flex; min-height: 3.25rem; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 560; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(svg) { flex: none; transition: rotate var(--duration-base) var(--motion-enter); }
+  details[open] summary :global(svg) { rotate: 180deg; }
+  summary:hover, .ms-steps summary { color: var(--accent); }
+  .ms-steps details { font-size: .94rem; margin-top: .5rem; }
+  .ms-file-notes { border-bottom: 1px solid var(--line); margin-top: 1.8rem; }
+  .ms-file-notes details { border-top: 1px solid var(--line); }
+  details p { margin-top: 0; padding-bottom: 1.2rem; }
+  ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .45rem 0 .95rem; background: var(--surface-muted); border-radius: 1rem; }
+  li { position: relative; display: grid; place-items: center; padding: 1rem .6rem; text-align: center; font-size: .9rem; }
+  li :global(svg) { position: absolute; left: -.5rem; color: var(--accent); }
+  @media (max-width: 767px) {
+    .ms-split { grid-template-columns: 1fr; }
+    .ms-steps :global(.ms-choice:not(:last-of-type))::after { display: none; }
+    .ms-steps { row-gap: 1rem; column-gap: .2rem; }
+    li { font-size: .8rem; overflow-wrap: anywhere; }
+  }
+</style>

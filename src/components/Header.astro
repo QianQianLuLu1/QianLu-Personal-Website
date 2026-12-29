@@ -1,0 +1,243 @@
+---
+import type { Lang } from '../i18n/ui';
+import { HTML_LANG, LANG_META, LANGS, ui } from '../i18n/ui';
+import { localizePath } from '../i18n/utils';
+import { SITE } from '../data/site';
+import { SEARCH_COPY } from '../data/search';
+import SearchDialog from './SearchDialog.astro';
+import { Languages, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { PRESS_CLASS, FOCUS_RING_CLASS } from './portfolio/lib/press';
+import { buttonVariants } from './portfolio/ui/button';
+
+interface Props {
+  lang: Lang;
+  activeNav?: 'home' | 'posts' | 'gallery' | 'tools' | 'about' | 'guestbook';
+  switchBasePath: string;
+  /** 首页与带封面文章的透明导航 */
+  overlay?: boolean;
+  /** 首页跟随主题，带封面的文章在深色遮罩上使用浅色导航 */
+  overlayTheme?: 'light' | 'dark';
+}
+
+const { lang, activeNav, switchBasePath, overlay = false, overlayTheme = 'dark' } = Astro.props;
+const t = ui[lang];
+const searchCopy = SEARCH_COPY[lang];
+const langLinks = LANGS.filter((target) => target !== lang).map((target) => ({
+  lang: target,
+  href: localizePath(switchBasePath, target),
+  hreflang: HTML_LANG[target],
+  label: LANG_META[target].switchLabel,
+  ariaLabel: t.langSwitchAria.replace('{lang}', t.langNames[target])
+}));
+
+const navItems = [
+  { key: 'home', label: t.nav.home, href: localizePath('/', lang) },
+  { key: 'posts', label: t.nav.posts, href: localizePath('/posts/', lang) },
+  { key: 'gallery', label: t.nav.gallery, href: localizePath('/gallery/', lang) },
+  { key: 'tools', label: t.nav.tools, href: localizePath('/tools/', lang) },
+  { key: 'about', label: t.nav.about, href: localizePath('/about/', lang) },
+  { key: 'guestbook', label: t.nav.guestbook, href: localizePath('/guestbook/', lang) }
+] as const;
+
+const iconButton = buttonVariants({ variant: 'ghost', size: 'icon' });
+const linkClass = [
+  'rounded-btn text-ink/70 hover:bg-ink/5 hover:text-clay px-3 py-2 text-sm font-medium',
+  PRESS_CLASS,
+  FOCUS_RING_CLASS
+].join(' ');
+---
+
+<header class="site-header fixed top-0 z-(--z-top) w-full"
+  data-overlay={overlay ? 'true' : 'false'}
+  data-overlay-theme={overlay ? overlayTheme : undefined}
+  data-scrolled="false"
+>
+  <div class="container relative mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="site-header-bar flex items-center justify-between gap-3 py-4">
+      <a href={localizePath('/', lang)} class="rounded-btn text-ink press:opacity-60 inline-flex items-center text-lg font-bold whitespace-nowrap transition-opacity hover:opacity-70 sm:text-xl" aria-label={SITE.brand}>
+        {SITE.brand}
+      </a>
+      <nav class="site-nav hidden items-center gap-1 md:flex" aria-label={t.menu}>
+        {navItems.map((item) => (
+          <a href={item.href} tabindex="0" aria-current={activeNav === item.key ? 'page' : undefined} class={linkClass}>
+            {item.label}
+            {activeNav === item.key && <span class="nav-marker" aria-hidden="true"></span>}
+          </a>
+        ))}
+      </nav>
+      <div class="flex shrink-0 items-center gap-1">
+        <button type="button" id="theme-toggle" aria-label={t.themeToDark}
+          data-label-dark={t.themeToDark} data-label-light={t.themeToLight} class={iconButton}>
+          <Sun aria-hidden="true" className="theme-sun" />
+          <Moon aria-hidden="true" className="theme-moon" />
+        </button>
+        {langLinks.map((link) => (
+          <a href={link.href} hreflang={link.hreflang} tabindex="0" aria-label={link.ariaLabel} title={link.label}
+            class:list={[iconButton, 'header-language']}>
+            <Languages aria-hidden="true" />
+          </a>
+        ))}
+        <button type="button" data-search-open aria-label={searchCopy.triggerAria} aria-haspopup="dialog"
+          aria-controls="search-dialog" aria-expanded="false" class={iconButton}
+          title={searchCopy.trigger + ' (' + searchCopy.shortcutHint + ')'}>
+          <Search aria-hidden="true" />
+        </button>
+        <details class="mobile-menu md:hidden">
+          <summary class={iconButton} aria-label={t.menu}>
+            <Menu aria-hidden="true" className="menu-open" />
+            <X aria-hidden="true" className="menu-close" />
+          </summary>
+          <nav class="glass-tier2 glass-float rounded-card absolute inset-x-4 top-full overflow-auto p-2 sm:inset-x-6" aria-label={t.menu}>
+            {navItems.map((item) => (
+              <a href={item.href} tabindex="0" aria-current={activeNav === item.key ? 'page' : undefined} class:list={[linkClass,'flex items-center py-2.5 text-start']}>
+                {item.label}
+              </a>
+            ))}
+            <div class="border-hairline mt-1 flex border-t pt-1">
+              {langLinks.map((link) => (
+                <a href={link.href} hreflang={link.hreflang} tabindex="0" aria-label={link.ariaLabel}
+                  class="text-ink/80 hover:bg-ink/5 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm">
+                  <Languages className="size-4" aria-hidden="true" /> {link.label}
+                </a>
+              ))}
+            </div>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </div>
+</header>
+
+<SearchDialog lang={lang} />
+
+<script is:inline>
+  (function () {
+    var header = document.querySelector('.site-header');
+    if (header) {
+      var solid = false;
+      var update = function () {
+        var next = solid ? window.scrollY > 60 : window.scrollY > 80;
+        if (next !== solid) {
+          solid = next;
+          header.setAttribute('data-scrolled', next ? 'true' : 'false');
+        }
+      };
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('pageshow', update);
+    }
+  })();
+</script>
+
+<script>
+  import { movePanel, stopPanel } from '../lib/panel';
+
+  // 移动的是装饰线，aria-current 和当前链接的颜色始终代表真实页面。
+  const nav = document.querySelector<HTMLElement>('.site-nav');
+  const marker = nav?.querySelector<HTMLElement>('.nav-marker');
+  if (nav && marker) {
+    const current = marker.parentElement!;
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    const reset = () => marker.style.removeProperty('--nav-offset');
+    const pointTo = (target: EventTarget | null) => {
+      const link = target instanceof Element ? target.closest('a') : null;
+      if (!link || link === current || !nav.contains(link)) return reset();
+      const delta = link.offsetLeft - current.offsetLeft + (link.offsetWidth - current.offsetWidth) / 2;
+      marker.style.setProperty('--nav-offset', delta + 'px');
+    };
+    nav.dataset.tracked = '';
+    nav.addEventListener('pointerover', event => {
+      if (fine.matches && event.pointerType !== 'touch') pointTo(event.target);
+    });
+    nav.addEventListener('pointerleave', () => pointTo(nav.querySelector('a:focus-visible')));
+    nav.addEventListener('focusin', event => pointTo(event.target));
+    nav.addEventListener('focusout', event => pointTo(event.relatedTarget));
+    window.addEventListener('blur', reset);
+    window.addEventListener('resize', reset);
+    window.addEventListener('pagehide', reset);
+    fine.addEventListener('change', reset);
+  }
+
+  const menu = document.querySelector<HTMLDetailsElement>('.mobile-menu');
+  if (menu) {
+    const summary = menu.querySelector('summary')!;
+    const panel = menu.querySelector('nav')!;
+    let expanded = menu.open;
+    const showMenu = (open: boolean) => {
+      if (expanded === open) return;
+      expanded = open;
+      if (open) menu.open = true;
+      panel.inert = !open;
+      summary.setAttribute('aria-expanded', String(open));
+      movePanel(panel, open, {
+        from: 'translateY(calc(-7px * var(--motion-distance))) scale(.99)',
+        done: () => { menu.open = open; }
+      });
+    };
+    summary.addEventListener('click', event => {
+      event.preventDefault();
+      showMenu(!expanded);
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target as Node) || (event.target as Element).closest('a')) showMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (expanded && event.key === 'Escape') {
+        summary.focus({ preventScroll: true });
+        showMenu(false);
+      }
+    });
+    menu.addEventListener('focusout', event => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget as Node)) showMenu(false);
+    });
+    const resetMenu = () => {
+      stopPanel(panel);
+      menu.open = expanded = false;
+      panel.inert = false;
+      summary.removeAttribute('aria-expanded');
+    };
+    window.addEventListener('pagehide', resetMenu);
+    window.addEventListener('resize', () => {
+      if (menu.open && !menu.getClientRects().length) resetMenu();
+    });
+  }
+
+  const button = document.getElementById('theme-toggle');
+  if (button) {
+    const root = document.documentElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let dark = root.classList.contains('dark');
+    let transition: ViewTransition | undefined;
+    const apply = () => {
+      root.classList.toggle('dark', dark);
+      button.setAttribute('aria-label', (dark ? button.dataset.labelLight : button.dataset.labelDark)!);
+    };
+    apply();
+    button.addEventListener('click', () => {
+      dark = !dark;
+      try { localStorage.setItem('qianlu.theme', dark ? 'dark' : 'light'); } catch {}
+      if (transition || reduce.matches || !document.startViewTransition) {
+        transition?.skipTransition();
+        apply();
+        return;
+      }
+      root.dataset.themeChanging = '';
+      transition = document.startViewTransition(apply);
+      // skipTransition() 拒绝 ready，但浏览器仍会执行更新回调。
+      void transition.ready.catch(() => {});
+      void transition.finished.finally(() => {
+        transition = undefined;
+        delete root.dataset.themeChanging;
+      });
+    });
+    reduce.addEventListener('change', () => transition?.skipTransition());
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      try {
+        const stored = localStorage.getItem('qianlu.theme');
+        if (stored) dark = stored === 'dark';
+        apply();
+      } catch {}
+    });
+  }
+</script>

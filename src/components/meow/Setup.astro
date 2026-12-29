@@ -1,0 +1,90 @@
+---
+import { ArrowRight, ChevronDown } from 'lucide-react';
+import type { Lang } from '../../i18n/ui';
+import { meowTool } from '../../data/meow';
+import Screenshot from './Screenshot.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const content = meowTool.content[lang];
+---
+<div class="setup">
+  <ol>
+    {content.quickStart.map((step, i) => (
+      <li>
+        <span aria-hidden="true">{i+1}</span>
+        <h3>{step.label}</h3>
+        <p>{step.code}</p>
+      </li>
+    ))}
+  </ol>
+  <Screenshot lang={lang} shot="install-options" />
+</div>
+<div class="notes">
+  <details>
+    <summary>{zh ? '从 2.x 迁移与卸载' : 'Migrating from 2.x and uninstalling'}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <ol class="migration">
+      {(zh ? ['旧库快照','备份当前库','合并记录'] : ['Snapshot old library','Back up current library','Merge records']).map((s,i) => (
+        <li>{i > 0 && <ArrowRight size={16} aria-hidden="true" />}{s}</li>
+      ))}
+    </ol>
+    <p>{zh
+      ? '安装版查找 wxnn-photo-manager 的旧图库，按路径去重，按名称匹配分类层级，再补入导入目录和缺少的设置。旧库未变时跳过迁移。报告在日志目录，旧插件需适配 3.0。'
+      : 'The installed app detects the old wxnn-photo-manager library. It merges by path, matches category names and adds missing settings and folders. Unchanged libraries are skipped. Check the log folder for the report. Old plugins need a 3.0 update.'}</p>
+    <p>{zh
+      ? 'Tauri 2 安装向导支持静默安装、可选应用签名根证书和失败回滚。覆盖升级保留自选安装位置。卸载默认保留配置和图库，可单独移除签名证书。'
+      : 'The Tauri 2 installer supports silent setup, an optional app signing root certificate and rollback. An upgrade keeps a custom install path. Uninstall keeps settings and the library by default. You can remove the certificate separately.'}</p>
+    <p>{zh
+      ? '若选择清除用户数据，应用数据目录中的插件导入文件也会被删除。引用目录里的原片保留。'
+      : 'Clearing user data also deletes plugin imports in the app data folder. Originals in linked folders remain.'}</p>
+  </details>
+  <details>
+    <summary>{zh ? '客户端和插件分别怎样更新？' : 'How do app and plugin updates differ?'}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <ol class="migration">
+      {(zh ? ['关于 → 检查更新','确认版本和大小','校验后安装'] : ['About → Check for updates','Review size and version','Verify and install']).map((s,i) => (
+        <li>{i > 0 && <ArrowRight size={16} aria-hidden="true" />}{s}</li>
+      ))}
+    </ol>
+    <p>{zh
+      ? '3.0.0 需手动检查客户端更新，默认用 AtomGit。通过 HTTPS 下载后核对 SHA-512 摘要，不一致就丢弃安装包，保留当前版本。12 月 27 日主分支另有启动检查，发现新版本才提示，可稍后再处理。'
+      : 'In 3.0.0, check manually using AtomGit by default. The app downloads over HTTPS and checks the SHA-512 digest. A mismatch discards the download and keeps the current version. The December 27 main branch also checks at startup and lets you postpone an available update.'}</p>
+    <p>{zh
+      ? '更新插件请打开「插件管理」或「插件市场」。覆盖升级会保留设置和私有文件，部分网络权限要重新确认。'
+      : 'Update extensions in Plugin Management or Plugin Market. In-place upgrades keep preferences and private files. Some network permissions need fresh approval.'}</p>
+  </details>
+  <details>
+    <summary>{zh ? '通用设置、诊断与隐私' : 'Settings, diagnostics and privacy'}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <p>{zh
+      ? '在通用设置里调整开机启动、扫描方式、导出模板和四档字号。「诊断」可打开日志和用户数据目录，也能查看或清空本地崩溃转储。「关于」提供反馈入口和开源许可。'
+      : 'Adjust startup, scans, export templates and four font sizes in Settings. Diagnostics opens logs and user data folders and lets you inspect or clear local crash dumps. About lists feedback links and licenses.'}</p>
+    <p>{content.overview[1]}</p>
+    <p>{zh ? '在启动客户端或安装器前设置环境变量 ' : 'Before starting the app or installer, set '}
+      <code>MSM_TELEMETRY_DISABLED=1</code>{zh ? ' 可关闭两类上报。使用分享或同步插件时请另行核对共享范围。' : ' to disable both reports. Check sharing and sync permissions separately.'}
+    </p>
+  </details>
+</div>
+<style>
+  .setup { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2.25rem; overflow-wrap: anywhere; }
+  .setup li { position: relative; padding-left: 2.75rem; padding-bottom: 1.25rem; }
+  .setup li:last-child { padding-bottom: 0; }
+  .setup li:not(:last-child)::after { content:''; position: absolute; left: .95rem; top: 2.25rem; bottom: .32rem; border-left: 1px dashed var(--line); }
+  .setup li span { display: grid; place-items: center; position: absolute; left: 0; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--surface-muted); color: var(--accent); font-size: .9rem; font-weight: 650; }
+  h3 { font-weight: 630; font-size: 1.08rem; line-height: 1.9rem; }
+  p { color: var(--ink-soft); line-height: 1.7; }
+  .setup p { margin-top: .25rem; }
+  .notes { border-bottom: 1px solid var(--line); margin-top: 1.65rem; }
+  details { border-top: 1px solid var(--line); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3.25rem; font-weight: 560; cursor: pointer; }
+  summary:hover { color: var(--accent); }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary :global(svg) { rotate: 180deg; }
+  details p { overflow-wrap: anywhere; margin-bottom: 1rem; }
+  code { font-size: .9rem; padding: .18rem .35rem; background: var(--surface-muted); border-radius: .35rem; color: var(--ink); }
+  .migration { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: .5rem 0 1.2rem; gap: 1.5rem; }
+  .migration li { font-size: .9rem; background: var(--accent-soft); padding: .9rem .3rem; border-radius: .8rem; text-align: center; display: grid; place-items: center; position: relative; overflow-wrap: anywhere; }
+  .migration li :global(svg) { position: absolute; color: var(--accent); left: calc(-.75rem - 8px); }
+  @media (max-width: 767px) {
+    .setup { grid-template-columns: minmax(0,1fr); gap: 1.3rem; }
+    .migration li { font-size:.82rem; }
+  }
+</style>

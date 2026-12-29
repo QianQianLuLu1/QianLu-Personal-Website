@@ -1,0 +1,233 @@
+---
+import { DEFAULT_LANG, HTML_LANG, type Lang } from '../i18n/ui';
+import { localizePath } from '../i18n/utils';
+import {
+  formatDate,
+  formatWordCount,
+  postLabel,
+  postWordCount,
+  readingMinutes
+} from '../lib/format';
+import type { SitePost } from '../lib/content';
+
+interface Props {
+  post: SitePost;
+  lang: Lang;
+  compact?: boolean;
+  heading?: 'h2' | 'h3';
+}
+
+const { post, lang, compact = false, heading: Heading = 'h2' } = Astro.props;
+const href = localizePath(`/posts/${post.slug}/`, lang);
+const categoryHref = localizePath(`/categories/${post.category}/`, lang);
+const { title, description, pubDate, category, cover, body, bodyLang } = post;
+const fallbackLang = bodyLang !== lang ? HTML_LANG[bodyLang] : undefined;
+const showCover = Boolean(cover) && !compact;
+const wordLabel = postLabel(lang, bodyLang === DEFAULT_LANG ? 'characterCount' : 'wordCount', {
+  count: formatWordCount(postWordCount(body, bodyLang))
+});
+const readingLabel = postLabel(lang, 'readingTimeShort', { minutes: readingMinutes(body, bodyLang) });
+---
+
+<article data-preview-path={href} class:list={['card card-lift group overflow-hidden post-card', showCover ? 'has-cover' : '', compact ? 'is-compact' : '']}>
+  <div class="post-content">
+    <div class="post-meta">
+      <span class="post-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="post-icon">
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 10h18" />
+        </svg>
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+      </span>
+      <span class="post-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="post-icon">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+        <span>{wordLabel}</span>
+      </span>
+      <span class="post-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="post-icon">
+          <path d="M6 3h12M6 21h12" />
+          <path d="M7 3c0 4 4 5 5 9 1-4 5-5 5-9M7 21c0-4 4-5 5-9 1 4 5 5 5 9" />
+        </svg>
+        <span>{readingLabel}</span>
+      </span>
+      <a href={categoryHref} class="post-meta-category relative z-[2]">
+        {category}
+      </a>
+    </div>
+
+    <Heading data-preview-title class="post-title" lang={fallbackLang}>
+      <a href={href} class="primary-link after:absolute after:inset-0 after:z-[1] after:content-['']">
+        {title}
+      </a>
+    </Heading>
+
+    <p class="post-excerpt" lang={fallbackLang}>{description}</p>
+  </div>
+
+  {
+    showCover && cover && (
+      <div data-preview-cover class="post-cover" aria-hidden="true">
+        <img
+          src={cover}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .post-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .post-content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.6rem;
+    order: 1;
+    padding: 1.5rem;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.85rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .post-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+
+  .post-icon {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: none;
+    opacity: 0.85;
+  }
+
+  .post-meta-category {
+    color: var(--accent);
+    font-weight: 500;
+    background-color: var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    overflow-wrap: anywhere;
+  }
+
+  .post-meta-category:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .post-title {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.1vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+  }
+
+  .post-title a {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--motion-ui);
+  }
+
+  .post-title a:is(:hover, :focus-visible) {
+    color: var(--accent);
+  }
+
+  .post-excerpt {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.75;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .post-cover {
+    position: relative;
+    min-height: 200px;
+    order: 0;
+    overflow: hidden;
+    margin: 1.25rem 1.25rem 0;
+    border-radius: 18px;
+    background: var(--surface-muted);
+  }
+
+  .post-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .post-card.is-compact .post-content {
+    padding: 1rem 1.1rem 1.1rem;
+  }
+
+  .post-card.is-compact .post-title {
+    font-size: 1.05rem;
+  }
+
+  @media (min-width: 640px) {
+    .post-card.has-cover {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+      align-items: stretch;
+    }
+
+    .post-card.has-cover .post-content {
+      grid-column: 1;
+      order: 1;
+      padding: 1.55rem 2rem 1.65rem 1.75rem;
+    }
+
+    .post-card.has-cover .post-cover {
+      grid-column: 2;
+      min-height: 0;
+      margin: 1.5rem 1.5rem 1.5rem 0;
+      order: 2;
+    }
+
+    .post-card.has-cover:nth-child(even) {
+      grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    }
+
+    .post-card.has-cover:nth-child(even) .post-content {
+      grid-column: 2;
+      order: 2;
+      padding: 1.55rem 1.75rem 1.65rem 2rem;
+    }
+
+    .post-card.has-cover:nth-child(even) .post-cover {
+      grid-column: 1;
+      order: 1;
+      margin: 1.5rem 0 1.5rem 1.5rem;
+    }
+
+    .post-excerpt {
+      font-size: 0.9375rem;
+    }
+  }
+</style>

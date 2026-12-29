@@ -1,0 +1,1347 @@
+---
+import BaseLayout, { type NavKey } from '../layouts/BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import SectionTracker from '../components/SectionTracker.astro';
+import PostCard from '../components/PostCard.astro';
+import ToolCard from '../components/ToolCard.astro';
+import ToolDetail from '../components/ToolDetail.astro';
+import MeowArticle from '../components/meow/Article.astro';
+import { badgeVariants } from '../components/portfolio/ui/badge';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Comments from '../components/Comments.astro';
+import FriendLinkApplication from '../components/FriendLinkApplication.astro';
+import Hero from '../components/portfolio/Hero';
+import Section from '../components/portfolio/Section.astro';
+import Journey from '../components/portfolio/Journey';
+import PhotoPicture from '../components/portfolio/PhotoPicture';
+import AboutPreview from '../components/portfolio/AboutPreview.astro';
+import SiteGuide from '../components/SiteGuide.astro';
+import AnimatedNumber from '../components/portfolio/animated-number';
+import { ArrowRight, BookOpen, Check, CircleAlert, Copy } from 'lucide-react';
+import { buttonVariants } from '../components/portfolio/ui/button';
+import { JOURNEY_STAGES } from '../data/journey';
+import SocialIcon from '../components/SocialIcon.astro';
+import NotFoundContent from '../components/NotFoundContent.astro';
+import GalleryGrid from '../components/GalleryGrid.tsx';
+import PhotoDialog from '../components/PhotoDialog.astro';
+import { DEFAULT_LANG, HTML_LANG, ui, type Lang } from '../i18n/ui';
+import { relatedPosts } from '../lib/posts/related';
+import { photoCountLead } from '../lib/photos';
+import { localizePath } from '../i18n/utils';
+import { formatDate, formatMonth, postCountLabel, readingMinutes } from '../lib/format';
+import {
+  ARTICLE_LICENSE,
+  OUTDATED_THRESHOLD_DAYS,
+  getPostLastUpdated,
+  isPostOutdated
+} from '../lib/article';
+import { getPosts, getFriendLinks, getPhotos, getSiteStats, type SitePost } from '../lib/content';
+import { parseSlug, type ResolvedRoute } from '../lib/routes';
+import { TOOLS, getTool } from '../data/tools';
+import { displayVersion } from '../data/toolChanges';
+import { SOCIAL_LINKS } from '../data/social';
+import { PEOPLE } from '../data/people';
+import { SITE } from '../data/site';
+
+const site = Astro.site ?? new URL(SITE.url);
+const siteLink = `${SITE.url.replace(/\/+$/, '')}/`;
+const siteAvatar = `${siteLink}favicon.svg`;
+
+const parsed = parseSlug(Astro.params.slug);
+const lang: Lang = parsed.lang;
+const t = ui[lang];
+
+const [posts, friends, photos, stats] = await Promise.all([
+  getPosts(),
+  getFriendLinks(),
+  getPhotos(),
+  getSiteStats()
+]);
+const allPosts = posts.filter((post) => post.lang === lang);
+
+let resolved = parsed.route;
+if (resolved && resolved.kind === 'tool' && !getTool(resolved.slug)) resolved = null;
+if (resolved && resolved.kind === 'post') {
+  const slug = resolved.slug;
+  if (!allPosts.some((post) => post.slug === slug)) resolved = null;
+}
+if (resolved && resolved.kind === 'tag') {
+  const tag = resolved.tag;
+  if (!allPosts.some((post) => post.tags.includes(tag))) resolved = null;
+}
+if (resolved && resolved.kind === 'category') {
+  const category = resolved.category;
+  if (!allPosts.some((post) => post.category === category)) resolved = null;
+}
+const notFound = resolved === null;
+if (notFound) Astro.response.status = 404;
+
+const props: ResolvedRoute = resolved ?? { kind: 'home', lang, basePath: '/' };
+const basePath = props.basePath;
+const postYears = [
+  ...allPosts
+    .slice()
+    .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
+    .reduce((map, item) => {
+      const year = item.pubDate.getFullYear();
+      const list = map.get(year) ?? [];
+      list.push(item);
+      map.set(year, list);
+      return map;
+    }, new Map<number, SitePost[]>())
+].sort((a, b) => b[0] - a[0]);
+const activeNav: NavKey | undefined = notFound
+  ? undefined
+  : props.kind === 'home'
+    ? 'home'
+    : props.kind === 'post' || props.kind === 'posts' || props.kind === 'tag' || props.kind === 'category'
+      ? 'posts'
+      : props.kind === 'gallery'
+        ? 'gallery'
+        : props.kind === 'tools' || props.kind === 'tool'
+          ? 'tools'
+          : props.kind === 'about'
+            ? 'about'
+            : props.kind === 'guestbook'
+              ? 'guestbook'
+              : undefined;
+
+const homeHref = localizePath('/', lang);
+const postsHref = localizePath('/posts/', lang);
+const toolsHref = localizePath('/tools/', lang);
+const galleryHref = localizePath('/gallery/', lang);
+const aboutHref = localizePath('/about/', lang);
+
+function breadcrumbLd(items: { name: string; basePath: string }[]) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: new URL(localizePath(item.basePath, lang), site).href
+    }))
+  };
+}
+
+let pageTitle: string = t.siteName;
+let pageDescription: string = t.siteDescription;
+let ogType: 'website' | 'article' | 'profile' = 'website';
+let ogImage: string | undefined;
+let publishedTime: string | undefined;
+let modifiedTime: string | undefined;
+let jsonLd: Record<string, unknown>[] = [];
+let switchBasePath: string | undefined;
+let hasAlternates = true;
+
+let post: SitePost | undefined;
+let postHeadings: { depth: number; slug: string; text: string }[] = [];
+let postCanonicalUrl = '';
+let postLastUpdated: Date | undefined;
+let postOutdated = false;
+const tool = props.kind === 'tool' ? getTool(props.slug) : undefined;
+
+if (notFound) {
+  pageTitle = `${t.notFound.title} | ${SITE.brand}`;
+  pageDescription = t.notFound.description;
+  jsonLd = [];
+  hasAlternates = false;
+} else if (props.kind === 'home') {
+  pageTitle = `${SITE.brand} · ${t.home.pageTitleSuffix}`;
+  pageDescription = t.siteDescription;
+  jsonLd = [
+    {
+      '@type': 'ProfilePage',
+      name: pageTitle,
+      description: pageDescription,
+      url: new URL(localizePath('/', lang), site).href,
+      inLanguage: HTML_LANG[lang],
+      mainEntity: { '@id': new URL('/#person', site).href }
+    }
+  ];
+} else if (props.kind === 'posts') {
+  pageTitle = `${t.posts.title} | ${SITE.brand}`;
+  pageDescription = t.posts.description;
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: t.posts.title,
+      description: pageDescription,
+      url: new URL(postsHref, site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.posts, basePath: '/posts/' }
+    ])
+  ];
+} else if (props.kind === 'post') {
+  post = allPosts.find((item) => item.slug === props.slug);
+  if (!post) throw new Error(`Post not found: ${props.slug} (${lang})`);
+  postHeadings = post.headings;
+  postCanonicalUrl = new URL(localizePath(basePath, lang), site).href;
+  const lastUpdated = getPostLastUpdated(post);
+  postLastUpdated = lastUpdated;
+  postOutdated = isPostOutdated(lastUpdated);
+  pageTitle = `${post.title} | ${SITE.brand}`;
+  pageDescription = post.description;
+  ogType = 'article';
+  ogImage = post.cover ?? TOOLS.find(item => item.guideSlugs?.includes(props.slug))?.cover;
+  publishedTime = post.pubDate.toISOString();
+  modifiedTime = lastUpdated.toISOString();
+  const postUrl = postCanonicalUrl;
+  jsonLd = [
+    {
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.description,
+      datePublished: post.pubDate.toISOString(),
+      dateModified: lastUpdated.toISOString(),
+      inLanguage: HTML_LANG[lang],
+      articleSection: post.category,
+      keywords: post.tags.join(', '),
+      image: ogImage ? new URL(ogImage, site).href : undefined,
+      url: postUrl,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+      author: { '@type': 'Person', '@id': new URL('/#person', site).href, name: SITE.author, alternateName: SITE.brand },
+      publisher: { '@type': 'Person', '@id': new URL('/#person', site).href, name: SITE.author }
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.posts, basePath: '/posts/' },
+      { name: post.title, basePath }
+    ])
+  ];
+} else if (props.kind === 'gallery') {
+  pageTitle = `${t.gallery.title} | ${SITE.brand}`;
+  pageDescription = t.gallery.description;
+  jsonLd = [
+    {
+      '@type': 'ImageGallery',
+      name: t.gallery.title,
+      description: pageDescription,
+      url: new URL(galleryHref, site).href,
+      inLanguage: HTML_LANG[lang],
+      numberOfItems: photos.length,
+      image: photos.map((photo) => new URL(photo.sizes['2k'].src, site).href)
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.gallery, basePath: '/gallery/' }
+    ])
+  ];
+} else if (props.kind === 'tools') {
+  pageTitle = `${t.tools.title} | ${SITE.brand}`;
+  pageDescription = t.tools.description;
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: t.tools.title,
+      description: pageDescription,
+      url: new URL(toolsHref, site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.tools, basePath: '/tools/' }
+    ])
+  ];
+} else if (props.kind === 'tool') {
+  if (!tool) throw new Error(`Tool not found: ${props.slug}`);
+  const content = tool.content[lang];
+  const version = displayVersion(tool.changes);
+  pageTitle = `${tool.name} ${tool.englishName} · ${t.tools.title} | ${SITE.brand}`;
+  pageDescription = content.description;
+  ogImage = tool.cover;
+  jsonLd = [
+    {
+      '@type': 'SoftwareApplication',
+      name: tool.englishName,
+      alternateName: tool.name,
+      description: content.description,
+      url: new URL(localizePath(basePath, lang), site).href,
+      applicationCategory: tool.slug === 'meowstarmap' ? 'MultimediaApplication'
+        : tool.slug === 'nikki-doctor' ? 'UtilitiesApplication' : 'DeveloperApplication',
+      operatingSystem: tool.platforms,
+      softwareVersion: version.version,
+      featureList: tool.slug === 'meowstarmap' ? content.features.map(item => item.title) : undefined,
+      releaseNotes: tool.slug === 'meowstarmap' ? new URL(localizePath(basePath, lang) + '#changelog', site).href : undefined,
+      license: `https://opensource.org/licenses/${tool.license}`,
+      inLanguage: HTML_LANG[lang],
+      downloadUrl: version.status === 'stable' ? version.url : undefined,
+      codeRepository: tool.repoUrl,
+      image: new URL(tool.cover, site).href,
+      author: { '@type': 'Person', '@id': new URL('/#person', site).href, name: SITE.author, alternateName: SITE.brand },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.tools, basePath: '/tools/' },
+      { name: `${tool.name} ${tool.englishName}`, basePath }
+    ])
+  ];
+} else if (props.kind === 'about') {
+  const qianlu = PEOPLE.find((person) => person.id === 'qianlu')!;
+  const henji = PEOPLE.find((person) => person.id === 'henji')!;
+  const henjiSite = henji.links.find((link) => link.kind === 'website')?.href;
+  pageTitle = `${t.about.title} | ${PEOPLE.map((person) => person.name).join(' & ')}`;
+  pageDescription = t.about.description;
+  ogType = 'profile';
+  jsonLd = [
+    {
+      '@type': 'AboutPage',
+      name: pageTitle,
+      description: pageDescription,
+      url: new URL(aboutHref, site).href,
+      inLanguage: HTML_LANG[lang],
+      mainEntity: [
+        { '@id': new URL('/#person', site).href },
+        { '@id': new URL('/#person-henji', site).href }
+      ]
+    },
+    {
+      '@type': 'Person',
+      '@id': new URL('/#person', site).href,
+      name: SITE.author,
+      alternateName: qianlu.name,
+      jobTitle: qianlu.role[lang],
+      description: qianlu.bio[lang][0],
+      url: new URL(homeHref, site).href,
+      sameAs: SOCIAL_LINKS.map((link) => link.url),
+      knowsAbout: t.about.interests
+    },
+    {
+      '@type': 'Person',
+      '@id': new URL('/#person-henji', site).href,
+      name: henji.name,
+      alternateName: 'Utaoki-henji',
+      jobTitle: henji.role[lang],
+      description: henji.bio[lang][0],
+      url: henjiSite,
+      sameAs: henji.links.map((link) => link.href)
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.about, basePath: '/about/' }
+    ])
+  ];
+} else if (props.kind === 'guestbook') {
+  pageTitle = `${t.guestbook.title} | ${SITE.brand}`;
+  pageDescription = t.guestbook.description;
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: t.guestbook.title,
+      description: pageDescription,
+      url: new URL(localizePath('/guestbook/', lang), site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.guestbook, basePath: '/guestbook/' }
+    ])
+  ];
+} else if (props.kind === 'links') {
+  pageTitle = `${t.links.title} | ${SITE.brand}`;
+  pageDescription = t.links.description;
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: t.links.title,
+      description: pageDescription,
+      url: new URL(localizePath('/links/', lang), site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.links.title, basePath: '/links/' }
+    ])
+  ];
+} else if (props.kind === 'tag') {
+  switchBasePath = '/posts/';
+  hasAlternates = false;
+  pageTitle = `#${props.tag} · ${t.posts.title} | ${SITE.brand}`;
+  pageDescription = t.posts.tagPageDescription
+    .replace('{tag}', props.tag)
+    .replace('{siteName}', SITE.brand);
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: `#${props.tag}`,
+      description: pageDescription,
+      url: new URL(localizePath(basePath, lang), site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.posts, basePath: '/posts/' },
+      { name: `#${props.tag}`, basePath }
+    ])
+  ];
+} else if (props.kind === 'category') {
+  switchBasePath = '/posts/';
+  hasAlternates = false;
+  pageTitle = `${props.category} · ${t.posts.title} | ${SITE.brand}`;
+  pageDescription = t.posts.categoryPageDescription
+    .replace('{category}', props.category)
+    .replace('{siteName}', SITE.brand);
+  jsonLd = [
+    {
+      '@type': 'CollectionPage',
+      name: props.category,
+      description: pageDescription,
+      url: new URL(localizePath(basePath, lang), site).href,
+      inLanguage: HTML_LANG[lang]
+    },
+    breadcrumbLd([
+      { name: t.nav.home, basePath: '/' },
+      { name: t.nav.posts, basePath: '/posts/' },
+      { name: props.category, basePath }
+    ])
+  ];
+}
+
+// 文章阅读时间与上一篇/下一篇
+const postIndex = post ? allPosts.findIndex((item) => item.slug === post!.slug) : -1;
+const newerPost = postIndex > 0 ? allPosts[postIndex - 1] : undefined;
+const olderPost = post && postIndex >= 0 && postIndex < allPosts.length - 1 ? allPosts[postIndex + 1] : undefined;
+const minutes = post ? readingMinutes(post.body, post.bodyLang) : 0;
+const fallbackLang = post && post.bodyLang !== lang ? HTML_LANG[post.bodyLang] : undefined;
+const archivePosts = props.kind === 'tag' || props.kind === 'category'
+  ? allPosts.filter(item => props.kind === 'tag' ? item.tags.includes(props.tag) : item.category === props.category)
+  : [];
+
+const related = post ? relatedPosts(post, posts) : [];
+const hasGuides = posts.some(item => item.lang === DEFAULT_LANG && item.category === ui[DEFAULT_LANG].posts.guides);
+const guidesHref = localizePath(`/categories/${encodeURIComponent(t.posts.guides)}/`, lang);
+const photoPost = posts.find(item => item.lang === DEFAULT_LANG && item.category === '摄影');
+const photoReading = photoPost
+  ? { href: localizePath(`/posts/${photoPost.slug}/`, lang), label: t.gallery.readPhotography }
+  : { href: homeHref + '#journey', label: t.gallery.viewJourney };
+const homePhotos = photos.slice(0, 8);
+const featuredPosts = allPosts.slice(0, 3);
+---
+
+<BaseLayout
+  lang={lang}
+  basePath={notFound ? '/404/' : basePath}
+  switchBasePath={notFound ? '/' : switchBasePath}
+  title={pageTitle}
+  description={pageDescription}
+  activeNav={activeNav}
+  ogType={ogType}
+  ogImage={ogImage}
+  publishedTime={publishedTime}
+  modifiedTime={modifiedTime}
+  jsonLd={jsonLd}
+  noindex={notFound}
+  hasAlternates={notFound ? false : hasAlternates}
+  heroOverlay={!notFound && (props.kind === 'home' || (props.kind === 'post' && !!post?.cover))}
+  overlayTheme={!notFound && props.kind === 'home' ? 'light' : 'dark'}
+  wide={!notFound && (props.kind === 'post' || props.kind === 'about')}
+>
+  {notFound ? (
+    <NotFoundContent lang={lang} />
+  ) : (
+    <>
+  {
+    props.kind === 'home' && (
+      <>
+        <Hero client:load hero={t.hero} social={t.social} socialTitle={t.about.socialTitle}
+          hasPosts={featuredPosts.length > 0} galleryHref={homePhotos.length ? galleryHref : undefined} />
+        <div id="home-content" class="scroll-mt-19">
+          <section id="latest-posts" class="section-band scroll-mt-19 py-16 sm:py-22" aria-labelledby="latest-title">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+                <div class="min-w-0">
+                  <div class="mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <h2 id="latest-title" data-reveal class="text-title font-semibold text-ink">{t.home.latestPosts}</h2>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {hasGuides && (
+                        <a data-guides href={guidesHref} class={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+                          <BookOpen aria-hidden="true" /> {t.posts.guides}
+                        </a>
+                      )}
+                      <a href={postsHref} class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent motion-link">
+                        {t.home.viewAllPosts} <ArrowRight className="size-4" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                  <div class="space-y-5">
+                    {featuredPosts.map((item) => <PostCard post={item} lang={lang} heading="h3" />)}
+                    {featuredPosts.length === 0 && <p class="card p-6 text-muted">{t.posts.empty}</p>}
+                  </div>
+                </div>
+                <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} collapsible />
+              </div>
+            </div>
+          </section>
+
+          {homePhotos.length > 0 && (
+            <Section id="gallery" title={t.home.galleryTitle} href={galleryHref}
+              lead={photoCountLead(t.gallery, photos.length)} class="bg-surface-muted">
+              <span slot="count"><AnimatedNumber client:visible value={photos.length} />{' '}</span>
+              <div class="columns-1 gap-6 sm:columns-2 sm:gap-8 lg:columns-3 xl:columns-4">
+                {homePhotos.map((photo) => (
+                  <a data-home-photo href={`${galleryHref}#photo=${encodeURIComponent(photo.id)}`}
+                    class="group card-lift rounded-card border-hairline bg-cream mb-6 block w-full break-inside-avoid overflow-hidden border sm:mb-8"
+                    aria-label={t.gallery.cardAria.replace('{title}', photo.title)}
+                  >
+                    <span data-image-frame data-slot="photo-frame" class="relative block w-full"
+                      style={{ aspectRatio: photo.width > 0 && photo.height > 0 ? photo.width + ' / ' + photo.height : '4 / 5' }}>
+                      <span data-slot="skeleton" aria-hidden="true" class="bg-ink/10 absolute inset-0 animate-pulse rounded-none"></span>
+                      <span data-slot="photo-fade" class="absolute inset-0 block">
+                        <PhotoPicture
+                          variant={photo.sizes['2k']}
+                          alt={t.gallery.alt.replace('{title}', photo.title)}
+                          loading="lazy" decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+              <div class="mt-8 text-center">
+                <a class={buttonVariants({ variant: 'outline', size: 'lg' })} href={galleryHref}>{t.home.galleryMore} →</a>
+              </div>
+            </Section>
+          )}
+
+          <Section id="journey" title={t.home.journeyTitle} lead={t.home.journeyLead}>
+            <Journey client:visible={{ rootMargin: '300px' }} lang={lang}
+              photos={photos.filter(photo => JOURNEY_STAGES.some(stage => stage.photoId === photo.id))} />
+            {photoPost && (
+              <div class="mt-10 text-center">
+                <a href={photoReading.href} class={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                  <BookOpen aria-hidden="true" /> {t.gallery.readPhotography}
+                </a>
+              </div>
+            )}
+          </Section>
+
+          <Section id="tools" title={t.home.toolsTitle} lead={t.tools.lead} href={toolsHref} class="section-band bg-cream">
+            <div class="grid gap-10">
+              {TOOLS.map((item) => <ToolCard tool={item} lang={lang} heading="h3" />)}
+            </div>
+          </Section>
+
+          <Section id="about" title={t.home.aboutTitle} lead={t.home.aboutLead} href={aboutHref}>
+            <AboutPreview lang={lang} />
+          </Section>
+        </div>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'posts' && (
+      <>
+        <Breadcrumbs
+          items={[{ label: t.nav.home, href: homeHref }, { label: t.nav.posts }]}
+        />
+        <div class="mt-12 mb-16 text-center sm:mb-20">
+          <h1 class="text-ink text-title mb-4 font-semibold">{t.posts.title}</h1>
+          <p class="text-ink/65 text-lead mx-auto max-w-2xl text-balance">{postCountLabel(lang, allPosts.length)}</p>
+          {hasGuides && (
+            <a data-guides href={guidesHref} class={buttonVariants({ variant: 'secondary', size: 'lg', className: 'mt-5' })}>
+              <BookOpen aria-hidden="true" /> {t.posts.guides}
+            </a>
+          )}
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="min-w-0">
+            <section class="card overflow-hidden p-6 sm:p-9">
+              <p class={badgeVariants({ variant: 'secondary' })}>{t.posts.timelineKicker}</p>
+              <h2 class="mt-2 text-2xl font-bold tracking-tight text-ink">{t.posts.timelineTitle}</h2>
+
+              {allPosts.length === 0 && <p class="mt-6 text-sm text-muted">{t.posts.empty}</p>}
+
+              {postYears.map(([year, yearPosts]) => (
+                <div class="timeline-group mt-8">
+                  <div class="timeline-year">
+                    <span class="timeline-year-dot" aria-hidden="true">
+                      <span />
+                    </span>
+                    <h3 class="text-2xl font-semibold tracking-tight text-ink">{year}</h3>
+                    <span class={badgeVariants({ variant: 'secondary' })}>
+                      {postCountLabel(lang, yearPosts.length, 'timelineCount')}
+                    </span>
+                    <span class="h-px min-w-4 flex-1 bg-line" aria-hidden="true" />
+                  </div>
+                  <ol class="timeline-list">
+                    {yearPosts.map((item) => (
+                      <li class="timeline-item">
+                        <span class="timeline-node" aria-hidden="true" />
+                        <a href={localizePath(`/posts/${item.slug}/`, lang)} data-preview-path={localizePath(`/posts/${item.slug}/`, lang)} class="card timeline-card group card-lift">
+                          <span class="timeline-date">
+                            <strong>{item.pubDate.getDate()}</strong>
+                            <span>{formatMonth(item.pubDate, lang)}</span>
+                          </span>
+                          <span class="min-w-0 flex-1">
+                            <span data-preview-title class="block text-[15px] font-semibold text-ink transition-colors group-hover:text-accent">
+                              {item.title}
+                            </span>
+                            <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                              <span class="inline-flex items-center gap-1.5">
+                                <span class="h-1 w-1 rounded-full bg-accent" aria-hidden="true" />
+                                {item.category}
+                              </span>
+                              {item.tags.slice(0, 3).map((tag) => (
+                                <span>· {tag}</span>
+                              ))}
+                            </span>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            class="timeline-arrow ml-auto hidden shrink-0 text-xs font-medium text-muted group-hover:text-accent sm:inline"
+                          >
+                            →
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+
+              <p class="mt-9 flex items-center gap-3 text-xs text-muted">
+                <span
+                  aria-hidden="true"
+                  class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-accent"
+                >
+                  ✦
+                </span>
+                {t.posts.timelineFoot}
+              </p>
+            </section>
+          </div>
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+        </div>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'post' && post && (
+      <>
+        <div class="reading-progress" aria-hidden="true" data-reading-progress>
+          <span style="transform: scaleX(0)"></span>
+        </div>
+        <header data-detail class:list={['post-banner relative isolate overflow-hidden', { 'with-cover': post.cover }]}>
+          {post.cover && (
+            <div data-preview-cover aria-hidden="true" class="post-banner-cover absolute inset-0">
+              <img src={post.cover} alt="" loading="eager" decoding="async" />
+            </div>
+          )}
+          <div class="relative mx-auto w-full max-w-[76rem] px-4 pt-32 pb-16 sm:px-6 md:pt-36 lg:px-8">
+            <div class="flex flex-wrap items-center gap-2">
+              <a href={localizePath(`/categories/${post.category}/`, lang)} class="post-pill post-pill-accent">
+                {post.category}
+              </a>
+              {post.tags.map((tag) => (
+                <a href={localizePath(`/tags/${tag}/`, lang)} class="post-pill">#{tag}</a>
+              ))}
+            </div>
+            <h1 data-preview-title tabindex="-1" class="post-banner-title mt-5" lang={fallbackLang}>{post.title}</h1>
+            {post.description && <p class="post-banner-desc mt-4 max-w-2xl" lang={fallbackLang}>{post.description}</p>}
+            <div class="post-banner-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <path d="M16 2v4M8 2v4M3 10h18"></path>
+                </svg>
+                {t.posts.publishedOn}
+                <time datetime={post.pubDate.toISOString()}>{formatDate(post.pubDate, lang)}</time>
+              </span>
+              {post.updatedDate && (
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <path d="M21 3v6h-6"></path>
+                  </svg>
+                  {t.posts.updatedOn}
+                  <time datetime={post.updatedDate.toISOString()}>{formatDate(post.updatedDate, lang)}</time>
+                </span>
+              )}
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 7v5l3 2"></path>
+                </svg>
+                {t.posts.readingTime.replace('{minutes}', String(minutes))}
+              </span>
+              <span data-page-views data-template={t.views.label} hidden></span>
+            </div>
+          </div>
+
+        </header>
+
+        <div class="mx-auto w-full max-w-[76rem] px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+          <Breadcrumbs
+            items={[
+              { label: t.nav.home, href: homeHref },
+              { label: t.nav.posts, href: postsHref },
+              { label: post.title }
+            ]}
+          />
+          <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <div class="min-w-0 space-y-6">
+              <article class="card min-w-0 p-5 sm:p-9">
+                {postOutdated && postLastUpdated && (
+                  <div class="article-outdated" role="note" data-post-outdated>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <path d="M12 7v5l3 2"></path>
+                    </svg>
+                    <p>
+                      {t.posts.outdatedNotice
+                        .replace('{date}', formatDate(postLastUpdated, lang))
+                        .replace('{days}', String(OUTDATED_THRESHOLD_DAYS))}
+                    </p>
+                  </div>
+                )}
+                {post.slug === 'meowstarmap-3-0' && post.html.includes('<!-- meow:') ? (
+                  <MeowArticle html={post.html} lang={post.bodyLang} />
+                ) : (
+                  <div class="prose" lang={fallbackLang} set:html={post.html} />
+                )}
+
+                <footer class="mt-10 border-t border-line pt-5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm text-muted">{t.posts.tags}：</span>
+                    {post.tags.map((tag) => (
+                      <a href={localizePath(`/tags/${tag}/`, lang)} class="tag-chip">
+                        #{tag}
+                      </a>
+                    ))}
+                  </div>
+                  <a href={postsHref} class="mt-5 inline-flex text-sm font-medium text-accent motion-link">
+                    ← {t.posts.backToList}
+                  </a>
+                </footer>
+              </article>
+
+              <section class="card article-copyright p-5 sm:p-7" data-article-copyright>
+                <h2 class="widget-title">{t.posts.copyrightTitle}</h2>
+                <dl class="article-copyright-grid">
+                  <div class="article-copyright-item">
+                    <dt>{t.posts.copyrightAuthor}</dt>
+                    <dd>{SITE.brand}</dd>
+                  </div>
+                  <div class="article-copyright-item">
+                    <dt>{t.posts.copyrightPostTitle}</dt>
+                    <dd>{post.title}</dd>
+                  </div>
+                  <div class="article-copyright-item article-copyright-wide">
+                    <dt>{t.posts.copyrightLink}</dt>
+                    <dd class="article-copyright-link-row">
+                      <a href={postCanonicalUrl} class="article-copyright-link">
+                        {postCanonicalUrl}
+                      </a>
+                      <button
+                        type="button"
+                        class="copyright-copy-btn"
+                        data-copy-link={postCanonicalUrl}
+                        data-copied-label={t.posts.linkCopied}
+                        hidden
+                      >
+                        {t.posts.copyLink}
+                      </button>
+                    </dd>
+                  </div>
+                  <div class="article-copyright-item">
+                    <dt>{t.posts.copyrightPublished}</dt>
+                    <dd>
+                      <time datetime={post.pubDate.toISOString()}>{formatDate(post.pubDate, lang)}</time>
+                    </dd>
+                  </div>
+                  {post.updatedDate && (
+                    <div class="article-copyright-item">
+                      <dt>{t.posts.copyrightUpdated}</dt>
+                      <dd>
+                        <time datetime={post.updatedDate.toISOString()}>{formatDate(post.updatedDate, lang)}</time>
+                      </dd>
+                    </div>
+                  )}
+                  <div class="article-copyright-item">
+                    <dt>{t.posts.copyrightLicense}</dt>
+                    <dd>
+                      <a
+                        href={ARTICLE_LICENSE.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="article-copyright-license"
+                      >
+                        {ARTICLE_LICENSE.name}
+                      </a>
+                    </dd>
+                  </div>
+                </dl>
+                <p class="article-copyright-note">
+                  {t.posts.copyrightLicenseNote.replace('{license}', ARTICLE_LICENSE.name)}
+                </p>
+              </section>
+
+              {related.length > 0 && (
+                <section class="card p-5 sm:p-7" data-related-posts aria-labelledby="related-heading">
+                  <h2 id="related-heading" class="widget-title scroll-mt-28">
+                    <BookOpen className="size-5 text-accent" aria-hidden="true" />
+                    {t.posts.related}
+                  </h2>
+                  <ul class="divide-y divide-line">
+                    {related.map(item => (
+                      <li>
+                        <a href={localizePath(`/posts/${item.slug}/`, lang)}
+                          data-preview-link class="group flex min-h-14 items-center justify-between gap-4 py-3 hover:text-accent">
+                          <span class="min-w-0">
+                            <span data-preview-title class="block text-base leading-snug font-semibold">{item.title}</span>
+                            <span class="mt-1.5 block text-xs text-muted">
+                              {item.category} · <time datetime={item.pubDate.toISOString()}>{formatDate(item.pubDate, lang)}</time>
+                            </span>
+                          </span>
+                          <ArrowRight className="size-5 shrink-0 text-accent" aria-hidden="true" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <Comments lang={lang} target={`post:${post.slug}`} />
+            </div>
+
+            <aside class="hidden lg:block">
+              <div class="sticky top-24 space-y-5">
+                {postHeadings.length > 0 && (
+                  <nav class="glass-tier2 glass-float rounded-card toc-card p-5" aria-label={t.posts.toc} data-toc>
+                    <h2 class="widget-title">{t.posts.toc}</h2>
+                    <ul class="toc-list">
+                      {postHeadings.map((heading) => (
+                        <li class={heading.depth === 3 ? 'toc-item toc-item-nested' : 'toc-item toc-item-top'}>
+                          <a href={`#${heading.slug}`} class="toc-link">
+                            {heading.text}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                )}
+                <div class="card p-5">
+                  <h2 class="widget-title">{t.sidebar.aboutTitle}</h2>
+                  <p class="text-sm leading-relaxed text-ink-soft">{t.sidebar.aboutText}</p>
+                  <a href={aboutHref} class="mt-3 inline-flex text-sm font-medium text-accent motion-link">
+                    {t.home.aboutMore} →
+                  </a>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          {(newerPost || olderPost) && (
+            <nav class="mt-6 grid gap-4 sm:grid-cols-2" aria-label={t.posts.title}>
+              {newerPost ? (
+                <a
+                  href={localizePath(`/posts/${newerPost.slug}/`, lang)}
+                  data-page-turn="prev"
+                  data-preview-link
+                  class="card-lift group border-hairline hover:bg-ink/5 rounded-card flex flex-col gap-1 border p-5"
+                >
+                  <span class="text-xs text-muted">← {t.posts.prev}</span>
+                  <span data-preview-title class="font-semibold text-ink transition-colors group-hover:text-accent">{newerPost.title}</span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {olderPost && (
+                <a
+                  href={localizePath(`/posts/${olderPost.slug}/`, lang)}
+                  data-page-turn="next"
+                  data-preview-link
+                  class="card-lift group border-hairline hover:bg-ink/5 rounded-card flex flex-col gap-1 border p-5 sm:text-right"
+                >
+                  <span class="text-xs text-muted">{t.posts.next} →</span>
+                  <span data-preview-title class="font-semibold text-ink transition-colors group-hover:text-accent sm:self-end">{olderPost.title}</span>
+                </a>
+              )}
+            </nav>
+          )}
+        </div>
+
+        <button
+          type="button"
+          class="back-to-top glass-tier2 glass-float"
+          data-back-to-top
+          data-visible="false"
+          aria-label={t.posts.backToTop}
+          title={t.posts.backToTop}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 19V5"></path>
+            <path d="m5 12 7-7 7 7"></path>
+          </svg>
+        </button>
+
+        <SectionTracker />
+        <template id="copy-icons">
+          <span aria-hidden="true" class="copy-icons">
+            <Copy /><Check /><CircleAlert />
+          </span>
+        </template>
+        <script is:inline>
+          (() => {
+            const isEn = document.documentElement.lang.startsWith('en');
+            const canCopy = !!navigator.clipboard?.writeText;
+
+            function bindCopy(button, getText, success) {
+              const label = button.textContent.trim();
+              const pending = isEn ? 'Copying' : '复制中';
+              const failed = isEn ? 'Copy failed' : '复制失败';
+              const text = document.createElement('span');
+              text.textContent = label;
+              button.replaceChildren(document.getElementById('copy-icons').content.cloneNode(true), text);
+              button.dataset.reserve = success;
+              button.dataset.failure = failed;
+              let reset;
+              button.hidden = false;
+              button.setAttribute('aria-live', 'polite');
+              button.addEventListener('click', async () => {
+                if (button.hasAttribute('aria-busy')) return;
+                button.setAttribute('aria-busy', 'true');
+                clearTimeout(reset);
+                delete button.dataset.copied;
+                text.textContent = pending;
+                try {
+                  await navigator.clipboard.writeText(getText());
+                  text.textContent = success;
+                  button.dataset.copied = 'true';
+                } catch {
+                  text.textContent = failed;
+                  button.dataset.copied = 'false';
+                } finally {
+                  button.removeAttribute('aria-busy');
+                  reset = setTimeout(() => {
+                    text.textContent = label;
+                    delete button.dataset.copied;
+                  }, 1800);
+                }
+              });
+            }
+
+            for (const pre of document.querySelectorAll('.prose pre')) {
+              if (pre.closest('.code-block')) continue;
+              const code = pre.querySelector('code') || pre;
+              const wrapper = document.createElement('div');
+              wrapper.className = 'code-block';
+              const head = document.createElement('div');
+              head.className = 'code-block-head';
+              const label = document.createElement('span');
+              label.className = 'code-lang';
+              label.textContent = [...code.classList].find(c => c.startsWith('language-'))?.slice(9) || 'code';
+              head.append(label);
+              if (canCopy) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'code-copy-btn';
+                button.textContent = isEn ? 'Copy' : '复制';
+                bindCopy(button, () => code.textContent, isEn ? 'Copied' : '已复制');
+                head.append(button);
+              }
+              pre.before(wrapper);
+              wrapper.append(head, pre);
+            }
+
+            if (!canCopy) return;
+            for (const button of document.querySelectorAll('[data-copy-link]')) {
+              bindCopy(button, () => button.dataset.copyLink, button.dataset.copiedLabel);
+            }
+          })();
+        </script>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'gallery' && (
+      <>
+        <Breadcrumbs items={[{ label: t.nav.home, href: homeHref }, { label: t.nav.gallery }]} />
+        {photos.length > 0
+          ? <PhotoDialog labels={t.gallery}>
+              <GalleryGrid client:load photos={photos} lang={lang} labels={t.gallery} reading={photoReading} />
+            </PhotoDialog>
+          : <GalleryGrid photos={photos} lang={lang} labels={t.gallery} reading={photoReading} />}
+      </>
+    )
+  }
+
+  {
+    props.kind === 'tools' && (
+      <>
+        <Breadcrumbs items={[{ label: t.nav.home, href: homeHref }, { label: t.nav.tools }]} />
+        <div class="mt-12 mb-16 text-center sm:mb-20">
+          <h1 class="text-ink text-title mb-4 font-semibold">{t.tools.title}</h1>
+          <p class="text-ink/65 text-lead mx-auto max-w-2xl text-balance">{t.tools.lead}</p>
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="grid min-w-0 content-start gap-10">
+            {TOOLS.map((item) => (
+              <ToolCard tool={item} lang={lang} />
+            ))}
+          </div>
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+        </div>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'tool' && tool && (
+      <ToolDetail tool={tool} lang={lang} homeHref={homeHref} toolsHref={toolsHref} posts={allPosts} />
+    )
+  }
+
+  {
+    props.kind === 'about' && (
+      <>
+        <header class="post-banner relative isolate overflow-hidden" data-about-hero>
+          <div class="relative mx-auto w-full max-w-[76rem] px-4 pt-32 pb-16 sm:px-6 md:pt-36 lg:px-8">
+            <h1 id="about-title" class="post-banner-title text-center">{t.about.title}</h1>
+            <p class="post-banner-desc mx-auto mt-4 max-w-2xl text-center">{t.about.lead}</p>
+            <div class="mt-7 flex flex-wrap justify-center gap-3">
+              {PEOPLE.map((person) => (
+                <a
+                  href={`#person-${person.id}`}
+                  class="about-banner-person"
+                  data-about-person={person.id}
+                >
+                  <span class="relative grid h-9 w-9 shrink-0 place-items-center">
+                    <span
+                      aria-hidden="true"
+                      class="absolute inset-0 grid place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent ring-1 ring-line"
+                    >
+                      {person.name.slice(0, 1)}
+                    </span>
+                    <img
+                      src={person.avatar}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="relative h-9 w-9 rounded-full border border-line object-cover"
+                      onerror="this.remove()"
+                    />
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-semibold leading-snug text-ink">{person.name}</span>
+                    <span class="block truncate text-xs leading-snug text-muted">{person.role[lang]}</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+
+        </header>
+
+        <div class="mx-auto w-full max-w-[76rem] px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+          <Breadcrumbs items={[{ label: t.nav.home, href: homeHref }, { label: t.nav.about }]} />
+          <SiteGuide lang={lang} photo={photos[0]}
+            photoHref={photos.length ? galleryHref : photoReading.href}
+            photoTitle={photos.length ? t.hero.ctaGallery : photoPost ? t.about.guide.story : t.about.guide.stages}
+            post={allPosts.find((entry) => entry.category === t.posts.guides) ?? allPosts[0]} />
+          <div class="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="min-w-0 space-y-7">
+            <section aria-labelledby="about-who-title" data-about-who>
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="about-who-title" class="about-section-heading">{t.about.whoTitle}</h2>
+              </div>
+              <div class="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {PEOPLE.map((person) => (
+                  <article
+                    id={`person-${person.id}`}
+                    class="card about-person-card scroll-mt-28"
+                    data-person={person.id}
+                  >
+                    <div class="flex items-center gap-4">
+                      <span
+                        class="about-person-avatar relative grid h-20 w-20 shrink-0 place-items-center"
+                        data-person-avatar
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="absolute inset-0 grid place-items-center rounded-full bg-accent-soft text-2xl font-bold text-accent ring-1 ring-line"
+                        >
+                          {person.name.slice(0, 1)}
+                        </span>
+                        <img
+                          src={person.avatar}
+                          alt={person.name}
+                          loading="lazy"
+                          decoding="async"
+                          referrerpolicy="no-referrer"
+                          class="relative h-20 w-20 rounded-full bg-surface object-cover shadow-sm"
+                          onerror="this.remove()"
+                        />
+                      </span>
+                      <div class="min-w-0">
+                        <h3 class="text-xl font-semibold tracking-tight text-ink">{person.name}</h3>
+                        <div class="mt-2">
+                          <span class="tag-chip about-role-pill">{person.role[lang]}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mt-5 space-y-3 text-sm leading-relaxed text-ink-soft">
+                      {person.bio[lang].map((paragraph) => (
+                        <p>{paragraph}</p>
+                      ))}
+                    </div>
+                    <div class="mt-auto flex flex-wrap gap-2.5 pt-5">
+                      {person.links.map((link) => (
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="about-link-btn"
+                        >
+                          {link.label[lang]} <span aria-hidden="true">↗</span>
+                        </a>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <div class="grid gap-6 xl:grid-cols-5">
+              <section class="card p-6 xl:col-span-2" aria-labelledby="about-doing-title" data-about-doing>
+                <h2 id="about-doing-title" class="about-section-heading">{t.about.doingTitle}</h2>
+                <ul class="mt-4 flex flex-wrap gap-2">
+                  {t.about.interests.map((item) => (
+                    <li>
+                      <span class={badgeVariants({ variant: 'secondary' })}>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section class="card p-6 xl:col-span-3" aria-labelledby="about-social-title" data-about-social>
+                <h2 id="about-social-title" class="about-section-heading">{t.about.socialTitle}</h2>
+                <p class="mt-1.5 text-sm text-muted">{t.about.socialSub}</p>
+                <ul class="mt-4 grid gap-2">
+                  {SOCIAL_LINKS.map((link) => (
+                    <li>
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="about-social-link group"
+                      >
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent ring-1 ring-line">
+                          <SocialIcon id={link.id} class="h-4 w-4" />
+                        </span>
+                        <span class="min-w-0">
+                          <span class="block text-sm font-semibold text-ink transition group-hover:text-accent">
+                            {t.social[link.id]}
+                          </span>
+                          <span class="block truncate text-xs text-muted">{link.handle}</span>
+                        </span>
+                        <span aria-hidden="true" class="ml-auto text-xs text-muted transition group-hover:text-accent">
+                          ↗
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            <section class="card p-6 sm:p-8" aria-labelledby="about-projects-title" data-about-projects>
+              <h2 id="about-projects-title" class="about-section-heading">{t.about.projectsTitle}</h2>
+              <p class="mt-1.5 text-sm text-ink-soft">{t.about.projectsLead}</p>
+              <div class="mt-5 grid gap-4 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                {TOOLS.map((item) => {
+                  const project = t.about.projects[item.slug];
+                  const externalHref = item.website ?? (item.slug === 'flashgaze' ? item.repoUrl : undefined);
+                  return (
+                    <a
+                      href={externalHref ?? localizePath(`/tools/${item.slug}/`, lang)}
+                      target={externalHref ? '_blank' : undefined}
+                      rel={externalHref ? 'noopener noreferrer' : undefined}
+                      class="card about-project-card group"
+                      data-preview-link={!externalHref || undefined}
+                      data-about-project={item.slug}
+                    >
+                      <img data-preview-cover src={item.cover} alt="" loading="lazy" decoding="async" class="about-project-cover" />
+                      <span class="min-w-0">
+                        <span class="block text-sm font-bold text-ink transition-colors group-hover:text-accent sm:text-base">
+                          <span data-preview-title class="inline-block">{project.name}</span> <span aria-hidden="true">{externalHref ? '↗' : '→'}</span>
+                        </span>
+                        <span class="mt-1 block text-xs leading-relaxed text-muted">{project.desc}</span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'guestbook' && (
+      <>
+        <Breadcrumbs items={[{ label: t.nav.home, href: homeHref }, { label: t.nav.guestbook }]} />
+        <div class="mt-12 mb-16 text-center sm:mb-20">
+          <h1 class="text-ink text-title mb-4 font-semibold">{t.guestbook.title}</h1>
+          <p class="text-ink/65 text-lead mx-auto max-w-2xl text-balance">{t.guestbook.lead}</p>
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="min-w-0">
+            <Comments lang={lang} target="guestbook" />
+          </div>
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+        </div>
+      </>
+    )
+  }
+
+  {
+    props.kind === 'links' && (
+      <>
+        <Breadcrumbs items={[{ label: t.nav.home, href: homeHref }, { label: t.links.title }]} />
+        <div class="mt-12 mb-16 text-center sm:mb-20">
+          <h1 class="text-ink text-title mb-4 font-semibold">{t.links.title}</h1>
+          <p class="text-ink/65 text-lead mx-auto max-w-2xl text-balance">{t.links.lead}</p>
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="min-w-0 space-y-6">
+            <section class="card p-6 sm:p-8">
+              <h2 class="widget-title">{t.links.siteCardTitle}</h2>
+              <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+                <img
+                  src={siteAvatar}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  class="h-16 w-16 shrink-0 rounded-full border border-line bg-surface-muted object-contain p-1.5"
+                />
+                <dl class="min-w-0 flex-1 space-y-2.5 text-sm">
+                  <div class="grid gap-1 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-baseline">
+                    <dt class="text-muted">{t.links.labels.name}</dt>
+                    <dd class="font-semibold text-ink">{SITE.brand}</dd>
+                  </div>
+                  <div class="grid gap-1 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-baseline">
+                    <dt class="text-muted">{t.links.labels.url}</dt>
+                    <dd class="break-all">
+                      <a href={siteLink} target="_blank" rel="noopener noreferrer" class="text-accent motion-link">
+                        {siteLink}
+                      </a>
+                    </dd>
+                  </div>
+                  <div class="grid gap-1 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-baseline">
+                    <dt class="text-muted">{t.links.labels.tagline}</dt>
+                    <dd class="leading-relaxed text-ink-soft">{t.links.siteTagline}</dd>
+                  </div>
+                  <div class="grid gap-1 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-baseline">
+                    <dt class="text-muted">{t.links.labels.avatar}</dt>
+                    <dd class="break-all text-xs text-ink-soft">
+                      <code>{siteAvatar}</code>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="border-hairline bg-pine/5 rounded-card mt-5 border p-4">
+                <h3 class="text-sm font-bold text-ink">{t.links.requirementTitle}</h3>
+                <p class="mt-1.5 text-sm leading-relaxed text-ink-soft">{t.links.requirement}</p>
+                <p class="mt-1.5 text-xs leading-relaxed text-muted">
+                  {t.links.requirementDetail.replace('{siteUrl}', siteLink)}
+                </p>
+              </div>
+            </section>
+
+            <section class="card p-6 sm:p-8">
+              <h2 class="widget-title">{t.links.existingTitle}</h2>
+              {friends.length > 0 ? (
+                <ul class="grid gap-4 sm:grid-cols-2">
+                  {friends.map((friend) => (
+                    <li>
+                      <a
+                        href={friend.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="card-lift border-hairline hover:bg-ink/5 group rounded-card flex items-start gap-3 border p-4"
+                      >
+                        {friend.avatar ? (
+                          <img
+                            src={friend.avatar}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            class="h-9 w-9 shrink-0 rounded-full border border-line object-cover"
+                          />
+                        ) : (
+                          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent ring-1 ring-line">
+                            {friend.name.slice(0, 1)}
+                          </span>
+                        )}
+                        <span class="min-w-0">
+                          <span class="block truncate text-sm font-semibold text-ink transition group-hover:text-accent">
+                            {friend.name}
+                          </span>
+                          {friend.description && (
+                            <span class="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted">
+                              {friend.description}
+                            </span>
+                          )}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="text-sm text-muted">{t.links.existingEmpty}</p>
+              )}
+            </section>
+
+            <FriendLinkApplication lang={lang} />
+          </div>
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+        </div>
+      </>
+    )
+  }
+
+  {
+    (props.kind === 'tag' || props.kind === 'category') && (
+      <>
+        <Breadcrumbs
+          items={[
+            { label: t.nav.home, href: homeHref },
+            { label: t.nav.posts, href: postsHref },
+            { label: props.kind === 'tag' ? `#${props.tag}` : props.category }
+          ]}
+        />
+        <div class="mt-12 mb-16 text-center sm:mb-20">
+          <h1 class="text-ink text-title mb-4 font-semibold">
+            {props.kind === 'tag' ? `#${props.tag}` : props.category}
+          </h1>
+          <p class="text-ink/65 text-lead mx-auto max-w-2xl text-balance">
+            {postCountLabel(lang, archivePosts.length)}
+          </p>
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div class="min-w-0 space-y-5">
+            {archivePosts.map((item) => <PostCard post={item} lang={lang} />)}
+          </div>
+          <Sidebar lang={lang} posts={allPosts} friends={friends} stats={stats} />
+        </div>
+      </>
+    )
+  }
+    </>
+  )}
+</BaseLayout>

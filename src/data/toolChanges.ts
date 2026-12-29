@@ -1,0 +1,111 @@
+import type { Lang } from '../i18n/ui';
+
+export type ToolChange = {
+  version: string;
+  url: string;
+  summary: Record<Lang, string>;
+} & (
+  | { status: 'development'; date?: never; progress?: {
+      asOf: string;
+      url: string;
+      summary: Record<Lang, string>;
+    } }
+  | { status: 'stable' | 'beta' | 'history'; date: string }
+);
+
+export type Changelog = readonly [ToolChange, ...ToolChange[]];
+
+// 源码进展排在最前，已发布版本按日期倒序。只有 stable 项指向可下载安装包的正式发行页。
+export function displayVersion(changes: Changelog): ToolChange {
+  return changes.find(entry => entry.status === 'stable') ?? changes[0];
+}
+
+const meow = 'https://github.com/QianQianLuLu1/MeowStarMap';
+const flashLog = 'https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/CHANGELOG.md';
+const doctor = 'https://github.com/QianQianLuLu1/infinity-nikki-doctor';
+
+export const meowChanges: Changelog = [
+  {
+    version: '3.0.1', status: 'development',
+    url: `${meow}/compare/MeowStarMap-3.0.0...15511c3555d920fd0e4ee76f1ef1d63b64fe1ee7`,
+    summary: {
+      zh: '源码中的柔和玻璃更明亮，背景模糊减轻。插件 ZIP 包、单个文件和解压总量的上限均提高到 200 MB。尚无正式安装包。',
+      en: 'The Soft finish is brighter and less blurred. The source raises the ZIP, individual file and extracted size limits to 200 MB each. No release installer is available yet.'
+    },
+    progress: {
+      asOf: '2026-12-27',
+      url: `${meow}/compare/15511c3555d920fd0e4ee76f1ef1d63b64fe1ee7...b5aacc4f280c2716db4bbcfcc6c481edc90083ea`,
+      summary: {
+        zh: '启动时在后台检查更新，发现新版本再提示。解码器 1.2.0 新增打卡照、拼图与 DIY 原片识别，支持分享二维码、分享历史、ParamBox 清单和默认脱敏的 v2 参数归档。',
+        en: 'A startup check prompts only when an update is found. Decoder 1.2.0 recognizes check-in, collage and DIY photos, reads QR codes and share history, converts ParamBox manifests and redacts sensitive fields by default in v2 archives.'
+      }
+    }
+  },
+  {
+    version: '3.0.0', status: 'stable', date: '2026-12-19',
+    url: `${meow}/releases/tag/MeowStarMap-3.0.0`,
+    summary: {
+      zh: '照片详情增加拍摄参数卡。内置解码器 1.1.0 可解析搭配码、家园码和配饰，支持参数归档。新增三档玻璃、点触光感和五组动效设置，改进安装向导、图库切换和托盘任务。',
+      en: 'Photo details now show camera settings. Built-in decoder 1.1.0 handles outfit and home codes, accessories and parameter archives. The release adds three glass finishes, touch feedback and five motion groups, and improves installation, gallery transitions and tray tasks.'
+    }
+  },
+  {
+    version: '3.0.0-beta', status: 'beta', date: '2026-12-12',
+    url: `${meow}/releases/tag/MeowStarMap-3.0.0-beta`,
+    summary: {
+      zh: '重写图库和插件平台。自动发现游戏目录，支持四种画廊视图、按账号筛选、批量整理和旧图库迁移。新的 Windows 安装向导支持覆盖升级。',
+      en: 'The rebuilt gallery and plugin host support folder discovery, four views, account filters, batch organization and library migration. A new Windows wizard handles upgrades.'
+    }
+  },
+  {
+    version: '2.5.6', status: 'stable', date: '2026-11-04',
+    url: `${meow}/releases/tag/MeowStarMap-Setup-2.5.6`,
+    summary: {
+      zh: '同步图库可以自选照片目录，图片和视频分开计数。改进全屏翻页和启动时的显卡兼容性。',
+      en: 'Pick a folder for the sync gallery and see separate photo and video counts. Full-screen navigation and GPU compatibility at launch improved.'
+    }
+  }
+];
+
+export const flashChanges: Changelog = [
+  {
+    version: '0.1.2', status: 'development', url: flashLog,
+    summary: {
+      zh: '评分任务支持保存进度和断点续跑。新增环境预检、清理预览和按清单恢复文件的命令。',
+      en: 'Save and resume scoring jobs. New commands check the environment, preview cleanup, and restore files from a manifest.'
+    }
+  },
+  {
+    version: '0.1.1', status: 'history', date: '2026-08-09', url: flashLog + '#011---2026-08-09',
+    summary: {
+      zh: '修复安装后找不到 BRISQUE 画质评估模型的问题，补充模型目录说明并改进 Linux 测试环境。',
+      en: 'Fixed BRISQUE model lookup after installation, documented the model location, and improved Linux testing.'
+    }
+  },
+  {
+    version: '0.1.0', status: 'history', date: '2026-08-05', url: flashLog + '#010---2026-08-05',
+    summary: {
+      zh: '支持本地清晰度和曝光评分，可选视觉模型辅助判断。提供命令行、网页界面和 MCP 三种使用方式。',
+      en: 'Score sharpness and exposure locally, with optional visual model feedback. Use the CLI, web interface, or MCP server.'
+    }
+  }
+];
+
+export const doctorChanges: Changelog = [
+  {
+    version: '0.7.0', status: 'development',
+    url: `${doctor}/blob/c9752a4a8c2c1a8026902589137452b0ce27e661/CHANGELOG.md`,
+    summary: {
+      zh: '源码新增按游戏场景排查、可选的限时监测、逐帧记录导入和多轮复测对比。正式安装包尚未发布。',
+      en: 'The source adds scene-specific checks, optional timed monitoring, frame data imports, and comparisons across multiple retests. No release package is available yet.'
+    }
+  },
+  {
+    version: '0.6.1', status: 'stable', date: '2026-12-26',
+    url: `${doctor}/releases/tag/v0.6.1`,
+    summary: {
+      zh: '首次公开发布。支持只读排查闪退和无响应、按设备推荐画质、预览与备份着色器缓存，以及对比两次测试的结果。',
+      en: 'The first public release includes read-only crash and hang checks, graphics advice, shader cache previews and backups, and a comparison of two tests.'
+    }
+  }
+];

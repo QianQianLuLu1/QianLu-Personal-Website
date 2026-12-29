@@ -1,0 +1,408 @@
+---
+import '@fontsource-variable/inter/opsz.css';
+import '@fontsource-variable/noto-sans-sc/wght.css';
+import '../styles/global.css';
+import { motionStyles } from '../components/portfolio/lib/motion';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { DEFAULT_LANG, HTML_LANG, LANGS, OG_LOCALE, ui, type Lang } from '../i18n/ui';
+import { localizePath } from '../i18n/utils';
+import { SITE } from '../data/site';
+import { SOCIAL_LINKS } from '../data/social';
+import { SITE_API_BASE } from '../lib/api';
+import { getPhotos } from '../lib/content';
+
+export type NavKey = 'home' | 'posts' | 'gallery' | 'tools' | 'about' | 'guestbook';
+
+interface Props {
+  lang: Lang;
+  /** 语言中立路径，如 `/`、`/posts/`、`/posts/meowstarmap-3-0/` */
+  basePath: string;
+  /** 语言切换目标（分类/标签等跨语言不存在对应页时指到文章列表） */
+  switchBasePath?: string;
+  title: string;
+  description: string;
+  activeNav?: NavKey;
+  ogType?: 'website' | 'article' | 'profile';
+  ogImage?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
+  hasAlternates?: boolean;
+  /** 首页与带封面文章共用通栏布局，导航叠在首屏上 */
+  heroOverlay?: boolean;
+  /** 首屏导航跟随主题，带封面文章的深色遮罩始终配浅色文字 */
+  overlayTheme?: 'light' | 'dark';
+  /** 主内容区不套默认宽度容器（页面自行处理通栏横幅与内部容器） */
+  wide?: boolean;
+}
+
+const {
+  lang,
+  basePath,
+  switchBasePath,
+  title,
+  description,
+  activeNav,
+  ogType = 'website',
+  ogImage,
+  publishedTime,
+  modifiedTime,
+  jsonLd = [],
+  noindex = false,
+  hasAlternates = true,
+  heroOverlay = false,
+  overlayTheme = 'dark',
+  wide = false
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://www.qianqianlulu.cn');
+const canonical = new URL(localizePath(basePath, lang), site).href;
+const alternates = LANGS.map((item) => ({
+  hreflang: HTML_LANG[item],
+  href: new URL(localizePath(basePath, item), site).href
+}));
+const defaultAlternateHref = new URL(localizePath(basePath, DEFAULT_LANG), site).href;
+const alternateLocales = LANGS.filter((item) => item !== lang).map((item) => OG_LOCALE[item]);
+const photos = await getPhotos();
+const firstPhoto = photos[0];
+const defaultOgImage = firstPhoto
+  ? new URL(firstPhoto.sizes['4k'].src, site).href
+  : new URL('/projects/nikki-cover.webp', site).href;
+const ogImageUrl = ogImage ? new URL(ogImage, site).href : defaultOgImage;
+
+const personLd = {
+  '@type': 'Person',
+  '@id': new URL('/#person', site).href,
+  name: SITE.author,
+  alternateName: SITE.brand,
+  url: new URL(localizePath('/', lang), site).href,
+  sameAs: SOCIAL_LINKS.map((link) => link.url)
+};
+
+const websiteLd = {
+  '@type': 'WebSite',
+  '@id': new URL('/#website', site).href,
+  name: SITE.brand,
+  alternateName: SITE.brandEn,
+  url: site.href,
+  description: ui[lang].siteDescription,
+  inLanguage: LANGS.map((item) => HTML_LANG[item]),
+  author: { '@id': new URL('/#person', site).href }
+};
+
+const structuredData = [
+  { '@context': 'https://schema.org', ...websiteLd },
+  { '@context': 'https://schema.org', ...personLd },
+  ...jsonLd.map((item) => ({ '@context': 'https://schema.org', ...item }))
+];
+
+---
+
+<!doctype html>
+<html lang={HTML_LANG[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+
+    <style is:inline set:html={motionStyles} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+
+    {
+      !noindex && hasAlternates && (
+        <>
+          {alternates.map((alternate) => (
+            <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={defaultAlternateHref} />
+        </>
+      )
+    }
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={ui[lang].rss.linkTitle.replace('{siteName}', SITE.brand)}
+      href={localizePath('/rss.xml', lang)}
+    />
+
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.brand} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {alternateLocales.map((locale) => <meta property="og:locale:alternate" content={locale} />)}
+    <meta property="og:image" content={ogImageUrl} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+
+    <!-- 首帧前应用主题，避免暗色模式闪白 -->
+    <script is:inline>
+      (function () {
+        var stored;
+        try { stored = localStorage.getItem('qianlu.theme'); } catch {}
+        var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+
+        var media = matchMedia('(prefers-reduced-motion: reduce)');
+        var navigationEntry = performance.getEntriesByType?.('navigation')[0];
+        if (!location.hash && navigationEntry?.type === 'navigate') {
+          document.documentElement.dataset.fresh = '';
+        }
+        if (!location.hash && !media.matches && navigationEntry?.type !== 'back_forward') {
+          document.documentElement.dataset.intro = '';
+          var clearIntro = function () { delete document.documentElement.dataset.intro; };
+          media.addEventListener?.('change', clearIntro, { once: true });
+          window.addEventListener('pagehide', clearIntro, { once: true });
+          window.addEventListener('focusin', clearIntro, { once: true });
+        }
+      })();
+    </script>
+
+    <!-- MPA 原生转场只给本次跳转对应的可见卡片命名，返回缓存页后清除。 -->
+    <script is:inline>
+      (function () {
+        var activation = window.navigation?.activation;
+        // 流式 SSR 可能在导航栏之后就触发 pagereveal。仅站内转场等待正文标记，
+        // 慢连接超时则直接显示已到达的内容，首次访问不等待。
+        if ('onpagereveal' in window && activation?.from?.url && activation.navigationType !== 'reload'
+          && new URL(activation.from.url).origin === location.origin
+          && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+          var expect = document.createElement('link');
+          expect.rel = 'expect';
+          expect.href = '#site-footer';
+          expect.setAttribute('blocking', 'render');
+          document.head.append(expect);
+          setTimeout(function () { expect.remove(); }, 350);
+        }
+        // 同一作品可能同时出现在正文、侧栏和上一篇。仅配对真实入口。
+        var previews = '[data-preview-path], [data-preview-link]';
+        var chosen;
+        document.addEventListener('click', function (event) {
+          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          var link = event.target.closest('a[href]');
+          chosen = link && !link.target ? link.closest(previews) : null;
+        }, true);
+        function visible(element) {
+          if (!element) return false;
+          var rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight &&
+            rect.right > 0 && rect.left < innerWidth;
+        }
+        function pair(event, other) {
+          var transition = event.viewTransition;
+          if (!transition) return;
+          // 快速回退、普通锚点及偏好变更都会跳过快照，此时 ready 会被拒绝。
+          void transition.ready.catch(function () {});
+          var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+          if (reduce.matches) {
+            transition.skipTransition();
+            return;
+          }
+          if (!other?.url) return;
+          var url = new URL(other.url);
+          if (url.origin !== location.origin) return;
+          var entering = event.type === 'pagereveal';
+          if (entering) {
+            // 共享元素已经负责首帧，快照淡出后不应再次移动标题或封面。
+            delete document.documentElement.dataset.intro;
+            var skip = function () { transition.skipTransition(); };
+            reduce.addEventListener('change', skip, { once: true });
+            transition.finished.then(function () { reduce.removeEventListener('change', skip); });
+          }
+          if (location.hash || url.hash) {
+            // Allow only a real gallery deep link. Normal anchors keep native positioning.
+            var id = new URLSearchParams((location.hash || url.hash).slice(1)).get('photo');
+            if (!id) {
+              transition.skipTransition();
+              return;
+            }
+            var photo;
+            if (location.hash) {
+              // 翻页会立即更新地址，上一张照片可能仍在等待新图解码。只衔接同一张。
+              var dialog = document.querySelector('.photo-dialog[open]');
+              var images = dialog?.querySelectorAll('[data-photo-preview] img, .viewer-preview img, .viewer-slide[aria-hidden="false"] img[data-ready="true"]');
+              photo = images?.[images.length - 1];
+              if (photo?.closest('[data-slide-id]')?.dataset.slideId !== id) {
+                transition.skipTransition();
+                return;
+              }
+            } else {
+              var link = Array.from(document.querySelectorAll('[data-home-photo]')).find(function (link) {
+                return link.href === url.href;
+              });
+              photo = link?.querySelector('img');
+            }
+            if (visible(photo)) {
+              photo.dataset.pairedPhoto = '';
+              transition.finished.then(function () { delete photo.dataset.pairedPhoto; });
+            }
+            return;
+          }
+          if (document.querySelector('dialog[open]')) return;
+          var candidates = Array.from(document.querySelectorAll(previews)).filter(function (card) {
+            return new URL(card.dataset.previewPath || card.href, location.href).pathname === url.pathname;
+          });
+          // 未命中往返缓存时，凭历史条目的 key 找回重复入口。每个标签页只记最近一次。
+          var key = window.navigation?.currentEntry?.key;
+          if (key && candidates.length > 1) {
+            try {
+              if (!entering && candidates.includes(chosen)) {
+                sessionStorage.setItem('qianlu.opener', JSON.stringify([key, url.pathname, candidates.indexOf(chosen)]));
+              } else if (entering && !chosen) {
+                var saved = JSON.parse(sessionStorage.getItem('qianlu.opener') || 'null');
+                if (saved && saved[0] === key && saved[1] === url.pathname) chosen = candidates[saved[2]];
+              }
+            } catch {}
+          }
+          var target = candidates.includes(chosen) ? chosen : undefined;
+          if (target && !visible(target.querySelector('[data-preview-title]'))) return;
+          var traversal = (entering ? window.navigation?.activation : event.activation)?.navigationType === 'traverse';
+          if (!target && traversal) {
+            var onScreen = candidates.filter(function (card) { return visible(card.querySelector('[data-preview-title]')); });
+            if (onScreen.length === 1) target = onScreen[0];
+          }
+          if (!target) {
+            if (!entering && !traversal) return;
+            target = document.querySelector('[data-detail]');
+            if (!visible(target?.querySelector('[data-preview-title]'))) return;
+          }
+          target.dataset.paired = '';
+          if (visible(target.querySelector('[data-preview-cover]'))) target.dataset.pairedCover = '';
+          transition.finished.then(function () {
+            delete target.dataset.paired;
+            delete target.dataset.pairedCover;
+          });
+        }
+        window.addEventListener('pageswap', function (event) {
+          pair(event, event.activation && event.activation.entry);
+        });
+        window.addEventListener('pagereveal', function (event) {
+          pair(event, window.navigation && navigation.activation && navigation.activation.from);
+        });
+      })();
+    </script>
+
+    {structuredData.map((item) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
+  </head>
+  <body class="flex min-h-screen flex-col bg-cream text-ink antialiased">
+    <Header lang={lang} activeNav={activeNav} switchBasePath={switchBasePath ?? basePath} overlay={heroOverlay} overlayTheme={overlayTheme} />
+    <main
+      class:list={[
+        'min-w-0 flex-1',
+        activeNav === 'gallery' && 'gallery-page',
+        heroOverlay || wide ? 'w-full' : 'container mx-auto w-full px-4 pt-24 pb-20 sm:px-6 lg:px-8'
+      ]}
+    >
+      {heroOverlay || wide ? <slot /> : <div class="mx-auto max-w-6xl"><slot /></div>}
+    </main>
+    <Footer lang={lang} />
+
+    <script>
+      import { bindPressFeedback } from '../components/portfolio/lib/press';
+      import { observeEntrances } from '../lib/scrollEntrance';
+      import { observePlaceholder } from '../lib/placeholder';
+      import { bindDisclosures } from '../lib/disclosures';
+
+      observeEntrances();
+      const syncVisibility = () => document.documentElement.toggleAttribute('data-backgrounded', document.hidden);
+      document.addEventListener('visibilitychange', syncVisibility);
+      syncVisibility();
+
+      bindPressFeedback();
+      bindDisclosures();
+
+      document.querySelectorAll<HTMLImageElement>('[data-image-frame] img').forEach((image) => {
+        const frame = image.closest('[data-image-frame]')!;
+        const placeholder = frame.querySelector<HTMLElement>('[data-slot="skeleton"]');
+        const stopPlaceholder = !image.complete ? observePlaceholder(placeholder) : undefined;
+        const finish = async () => {
+          // 缓存命中的图片保持原样，只有正在等待的图片需要在解码后撤掉占位。
+          if (image.naturalWidth && frame.classList.contains('is-loading')) {
+            try { await image.decode(); } catch { /* 切换来源时可能已经成功显示 */ }
+          }
+          if (!image.isConnected || !image.complete) return;
+          frame.classList.remove('is-loading');
+          if (!image.naturalWidth) frame.setAttribute('data-image-error', '');
+          stopPlaceholder?.();
+          placeholder?.remove();
+          const preview = frame.closest('[data-home-photo]');
+          if (preview && !image.naturalWidth) {
+            const gallery = preview.closest('#gallery');
+            preview.remove();
+            if (gallery && !gallery.querySelector('[data-home-photo]')) gallery.remove();
+          }
+        };
+        if (image.complete) finish();
+        else {
+          frame.classList.add('is-loading');
+          image.addEventListener('load', finish, { once: true });
+          image.addEventListener('error', finish, { once: true });
+        }
+      });
+    </script>
+
+    <!--
+      访问统计：同一会话同一路径只计一次；POST /api/site/views 返回该路径累计阅读量，
+      回填到页面里带 [data-page-views][data-template="…{count}…"] 的元素。接口不可达时静默失败。
+    -->
+    <script is:inline define:vars={{ apiBase: SITE_API_BASE }}>
+      (function () {
+        if (!apiBase) return;
+        var path = location.pathname;
+        var key = 'qianlu.viewed:' + path;
+        var seen = false;
+        try {
+          seen = sessionStorage.getItem(key) === '1';
+        } catch (e) {}
+        var nodes = document.querySelectorAll('[data-page-views]');
+        function apply(total) {
+          for (var i = 0; i < nodes.length; i++) {
+            var tpl = nodes[i].getAttribute('data-template') || '{count}';
+            nodes[i].textContent = tpl.replace('{count}', Number(total).toLocaleString());
+            nodes[i].hidden = false;
+          }
+        }
+        function send(increment) {
+          try {
+            fetch(apiBase + '/api/site/views', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ path: path, increment: increment })
+            })
+              .then(function (res) {
+                return res.ok ? res.json() : null;
+              })
+              .then(function (data) {
+                if (!data) return;
+                if (increment) {
+                  try {
+                    sessionStorage.setItem(key, '1');
+                  } catch (e) {}
+                }
+                if (typeof data.views === 'number') apply(data.views);
+              })
+              .catch(function () {
+                if (increment) send(false);
+              });
+          } catch (e) {}
+        }
+        send(!seen);
+      })();
+    </script>
+  </body>
+</html>

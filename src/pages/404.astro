@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NotFoundContent from '../components/NotFoundContent.astro';
+import { ui } from '../i18n/ui';
+
+const t = ui.zh;
+---
+
+<BaseLayout
+  lang="zh"
+  basePath="/404/"
+  title={`${t.notFound.title} | ${t.siteName}`}
+  description={t.notFound.description}
+  noindex
+  hasAlternates={false}
+  switchBasePath="/"
+>
+  <NotFoundContent lang="zh" />
+</BaseLayout>

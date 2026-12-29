@@ -1,0 +1,244 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Download, Monitor, Scale, Sparkles, Terminal } from 'lucide-react';
+import type { Tool } from '../data/tools';
+import { displayVersion } from '../data/toolChanges';
+import type { SitePost } from '../lib/content';
+import { localizePath } from '../i18n/utils';
+import ToolChangelog from './ToolChangelog.astro';
+import MeowHero from './meow/Hero.astro';
+import MeowTour from './meow/Tour.astro';
+import MeowAppearance from './meow/Appearance.astro';
+import MeowPlugins from './meow/Plugins.astro';
+import MeowSetup from './meow/Setup.astro';
+import PackageLimits from './meow/PackageLimits.astro';
+import SectionTracker from './SectionTracker.astro';
+import { ui, type Lang } from '../i18n/ui';
+import Breadcrumbs from './Breadcrumbs.astro';
+import SocialIcon from './SocialIcon.astro';
+import { cn } from './portfolio/lib/utils';
+import { badgeVariants } from './portfolio/ui/badge';
+import { buttonVariants } from './portfolio/ui/button';
+import { Skeleton } from './portfolio/ui/skeleton';
+
+interface Props {
+  tool: Tool;
+  lang: Lang;
+  homeHref: string;
+  toolsHref: string;
+  posts: SitePost[];
+}
+
+const { tool, lang, homeHref, toolsHref, posts } = Astro.props;
+const version = displayVersion(tool.changes);
+const guides = (tool.guideSlugs ?? [])
+  .map(slug => posts.find(post => post.slug === slug))
+  .filter((post): post is SitePost => post !== undefined);
+const t = ui[lang];
+const content = tool.content[lang];
+const meow = tool.slug === 'meowstarmap';
+const zh = lang === 'zh';
+const sections = [
+  { id: 'overview', title: meow ? (zh ? '照片入库与整理' : 'Photo workflow') : t.tools.overview },
+  { id: 'features', title: meow ? (zh ? '主题与玻璃材质' : 'Themes and glass') : t.tools.features },
+  ...(meow ? [{ id: 'plugins', title: zh ? '选装插件' : 'Optional plugins' }] : []),
+  { id: 'quickstart', title: meow ? (zh ? '安装与迁移' : 'Setup and migration') : t.tools.quickStart },
+  ...(guides.length ? [{ id: 'guides', title: meow ? (zh ? '3.0 技术专题' : 'Inside 3.0') : t.tools.guides }] : []),
+  { id: 'changelog', title: t.tools.changelog },
+  { id: 'links', title: t.tools.links }
+];
+const outline = badgeVariants({ variant: 'outline' });
+---
+
+<Breadcrumbs items={[
+  { label: t.nav.home, href: homeHref },
+  { label: t.nav.tools, href: toolsHref },
+  { label: meow ? (zh ? tool.name : tool.englishName) : `${tool.name} ${tool.englishName}` }
+]} />
+
+<article data-tool-detail data-meow={meow || undefined}>
+  {meow ? <MeowHero lang={lang} /> : (
+  <div data-detail class="mt-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2 max-[360px]:gap-x-1">
+        <span class={badgeVariants({ variant: 'secondary' })} title={t.tools.version}>
+          v{version.version} · {t.tools.status[version.status]}
+        </span>
+        <span class={outline}>
+          <Sparkles className="me-1 size-3" aria-hidden="true" /> {t.tools.openSource}
+        </span>
+        <span class={outline} title={t.tools.license}>
+          <Scale className="me-1 size-3" aria-hidden="true" /> {tool.license}
+        </span>
+        <span class={outline} title={t.tools.language}>
+          <Code2 className="me-1 size-3" aria-hidden="true" /> {tool.language}
+        </span>
+        <span class={cn(outline, 'hidden xl:inline-flex')} title={t.tools.platforms}>
+          <Monitor className="me-1 size-3 shrink-0" aria-hidden="true" /> {tool.platforms}
+        </span>
+      </div>
+      <h1 data-preview-title class="text-ink mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-bold tracking-tight sm:text-4xl">
+        <span lang="en">{tool.englishName}</span>
+        <span class="text-ink/70 text-lg font-semibold">{tool.name}</span>
+      </h1>
+      <p class="text-ink/65 mt-3 leading-relaxed">
+        {content.tagline}
+        <span class="flex flex-wrap items-center gap-x-3 text-xs leading-[1.625rem]">
+          <span class="inline-flex items-center gap-1.5 xl:hidden" title={t.tools.platforms}>
+            <Monitor className="size-3.5 shrink-0" aria-hidden="true" />
+            <span class="sr-only">{t.tools.platforms}</span>{tool.platforms}
+          </span>
+          {tool.alias && <span>{tool.alias}</span>}
+        </span>
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a data-slot="button" class={buttonVariants()} href={tool.repoUrl} target="_blank" rel="noopener noreferrer">
+          <SocialIcon id="github" class="size-4" /> {t.tools.repo}
+        </a>
+        {version.status === 'stable' ? (
+          <a data-slot="button" class={buttonVariants({ variant: 'outline' })} href={version.url} target="_blank" rel="noopener noreferrer">
+            <Download aria-hidden="true" /> {t.tools.download} v{version.version}
+          </a>
+        ) : (
+          <a data-slot="button" class={buttonVariants({ variant: 'outline' })} href="#quickstart">
+            <Terminal aria-hidden="true" /> {t.tools.quickStart}
+          </a>
+        )}
+      </div>
+    </div>
+    <div class="card overflow-hidden p-4" data-slot="card">
+      <div class="bg-ink/5 rounded-card relative overflow-hidden" data-image-frame data-preview-cover>
+        <Skeleton className="absolute inset-0 rounded-none" />
+        <img
+          src={tool.cover}
+          alt={tool.slug === 'nikki-doctor' ? t.tools.sampleCover : t.tools.coverAlt.replace('{name}', tool.name).replace('{englishName}', tool.englishName)}
+          class="relative aspect-video w-full object-cover transition-opacity"
+          loading="eager"
+          decoding="async"
+        />
+      </div>
+    </div>
+  </div>
+
+  )}
+  <nav aria-label={t.posts.toc} data-tool-nav
+    class="border-hairline mt-10 flex flex-wrap gap-2 border-b pb-3 lg:hidden">
+    {sections.map((section, index) => (
+      <a href={`#${section.id}`} aria-current={index === 0 ? 'location' : undefined}
+        class="border-hairline text-ink/70 hover:text-clay aria-[current]:bg-clay aria-[current]:text-on-accent inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm whitespace-nowrap transition-colors aria-[current]:border-transparent aria-[current]:font-medium">
+        {section.title}
+      </a>
+    ))}
+  </nav>
+
+  <div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
+    <div class="min-w-0">
+      {sections.map((section, index) => (
+        <section id={section.id} aria-label={section.title} class="scroll-mt-24 pb-10">
+          <h2 class="text-ink mb-5 flex items-center gap-3 text-2xl font-bold">
+            <span aria-hidden="true" class="bg-clay/10 text-clay flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold">
+              {index + 1}
+            </span>
+            {section.title}
+          </h2>
+          {meow && section.id === 'overview' && <MeowTour lang={lang} />}
+          {meow && section.id === 'features' && <MeowAppearance lang={lang} />}
+          {meow && section.id === 'plugins' && <MeowPlugins lang={lang} />}
+          {meow && section.id === 'quickstart' && <MeowSetup lang={lang} />}
+          {!meow && section.id === 'overview' && (
+            <div class="space-y-5">
+              {content.overview.map((paragraph) => <p class="text-ink/70 leading-relaxed">{paragraph}</p>)}
+            </div>
+          )}
+          {!meow && section.id === 'features' && (
+            <div class="grid gap-4 sm:grid-cols-2">
+              {content.features.map((feature) => (
+                <div class="border-hairline bg-pine/5 rounded-card border p-4">
+                  <h3 class="text-ink text-sm font-semibold">{feature.title}</h3>
+                  <p class="text-ink/75 mt-2.5 text-sm leading-relaxed">{feature.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {!meow && section.id === 'quickstart' && (
+            <div class="space-y-5">
+              {content.quickStart.map((snippet) => snippet.language === 'text' ? (
+                <div>
+                  <h3 class="text-ink mb-1.5 font-semibold">{snippet.label}</h3>
+                  <p class="text-ink/75 leading-relaxed [overflow-wrap:anywhere]">{snippet.code}</p>
+                </div>
+              ) : (
+                <figure class="border-hairline rounded-card overflow-hidden border">
+                  <figcaption class="border-hairline bg-ink/5 text-ink/75 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-sm">
+                    {snippet.label} <span class="font-mono text-xs">{snippet.language}</span>
+                  </figcaption>
+                  <pre class="bg-ink/[0.03] text-ink/80 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"><code>{snippet.code}</code></pre>
+                </figure>
+              ))}
+            </div>
+          )}
+          {section.id === 'guides' && (
+            <ul class="divide-hairline divide-y">
+              {guides.map((post) => (
+                <li>
+                  <a href={localizePath(`/posts/${post.slug}/`, lang)} data-preview-link
+                    class="flex min-h-11 items-center justify-between gap-3 py-3 font-medium text-clay motion-link">
+                    <span data-preview-title class="text-balance">{post.title}</span>
+                    <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {section.id === 'changelog' && (
+            <ToolChangelog changes={tool.changes} lang={lang}>
+              <Fragment slot="comparison">{meow && <PackageLimits lang={lang} />}</Fragment>
+            </ToolChangelog>
+          )}
+          {section.id === 'links' && (
+            <ul class="grid gap-3 sm:grid-cols-2">
+              {content.links.map((link) => (
+                <li>
+                  <a href={link.href} target="_blank" rel="noopener noreferrer"
+                    class="card-lift border-hairline hover:bg-ink/5 group rounded-card flex h-full items-center gap-3 border p-4">
+                    <span class="text-clay text-sm font-medium">{link.label}</span>
+                    <ArrowUpRight className="text-ink/55 group-hover:text-clay ms-auto size-4 shrink-0 transition-colors" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+    <aside class="hidden lg:block">
+      <nav aria-label={t.posts.toc} data-tool-nav class="glass-tier2 glass-float rounded-card sticky top-24 p-4">
+        <p class="text-ink/60 mb-2 text-xs font-semibold tracking-wide">{t.posts.toc}</p>
+        <ul class="space-y-1">
+          {sections.map((section, index) => (
+            <li>
+              <a href={`#${section.id}`} aria-current={index === 0 ? 'location' : undefined}
+                class="text-ink/65 hover:text-ink aria-[current]:text-clay block py-1 text-sm transition-colors aria-[current]:font-medium">
+                {section.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+  </div>
+  <div class="border-hairline mt-6 border-t pt-8">
+    <a href={toolsHref} data-slot="button" class={buttonVariants({ variant: 'outline' })}>
+      <ArrowLeft aria-hidden="true" /> {t.tools.backToList}
+    </a>
+  </div>
+</article>
+
+<SectionTracker />
+
+<style>
+  [data-meow] section { padding-bottom: clamp(3rem, 6vw, 5.5rem); }
+  [data-meow] section:last-child { padding-bottom: 1rem; }
+  [data-meow] section h2 { font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.25; letter-spacing: -.025em; }
+  [data-meow] aside nav { padding-block: 1.25rem; }
+  [data-meow] aside a { padding-block: .5rem; }
+</style>

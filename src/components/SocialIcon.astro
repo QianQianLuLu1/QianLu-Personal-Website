@@ -1,0 +1,15 @@
+---
+import { SOCIAL_ICONS } from './portfolio/icons/social-icon-map';
+import type { SocialLink } from '../data/social';
+
+interface Props {
+  id: SocialLink['id'];
+  class?: string;
+}
+
+const { id, class: className = 'h-[18px] w-[18px]' } = Astro.props;
+
+const Icon = SOCIAL_ICONS[id];
+---
+
+<Icon className={className} aria-hidden="true" focusable="false" />
