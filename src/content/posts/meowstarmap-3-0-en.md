@@ -1,8 +1,8 @@
 ---
 title: 'MeowStarMap 3.0: A Ground-Up Rewrite'
-description: 'Follow a Florawish photo from offline decoding to a map and a year in review. Explore the Electron 41 + React 19 architecture, seven plugin slots and thirteen permissions.'
+description: 'Follow a Florawish photo through MeowStarMap 3.0. Compare two offline decoders, try four plugin import scenarios and check seven slots, thirteen permissions and usage limits.'
 pubDate: 2026-12-16
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 lang: en
 translationKey: 'meowstarmap-3-0'
 category: 'Open Source'
@@ -10,7 +10,7 @@ tags: ['MeowStarMap', 'Electron', 'Plugins']
 cover: '/projects/nikki-cover.webp'
 ---
 
-Suppose you want to retake a group photo from Florawish. Where did you stand? Which focal length did you use? In MeowStarMap 3.0, opening the original game photo puts both clues beside the picture.
+You want to recreate a group portrait in Florawish. What time was it in the game? Which focal length did you use? Open the original in MeowStarMap 3.0 to find both answers beside the photo.
 
 [Explore the gallery and camera settings](/en/tools/meowstarmap/#overview) · [Compare releases and work in progress](/en/tools/meowstarmap/#changelog)
 
@@ -26,14 +26,17 @@ The desktop app uses Electron 41, React 19 and TypeScript. The main process mana
 
 <!-- meow:architecture -->
 
+Plugins can run in the interface, in the background or in both places. The Image & Video Editor, for example, adds a gallery action and sends image processing to its background engine.
+
+<!-- meow:runtime -->
+
 <details>
 <summary>How the interface calls the host and background plugins</summary>
 
-The preload bridge sends requests over `contract:call` and receives events over `contract:event`. The main process checks each request against a Zod contract. The interface calls these functions through `ctx.invoke`.
+The interface calls `ctx.invoke`. The preload bridge sends requests over `contract:call` and receives events over `contract:event`. The main process checks requests against a Zod contract.
 
-- A `renderer` plugin shares the host’s React runtime and can add pages, gallery views and media actions.
-- A `hybrid` plugin adds both an interface and background logic. A `main-process` plugin runs in the background only. Both declare a `background` entry point.
-- Plugins register features in `activate(ctx)`. The host builds navigation from page metadata, including hierarchy, icons and order. Background plugins clean up in `deactivate`.
+- UI plugins share the host’s React runtime. They register pages, views and actions in `activate(ctx)`. The host builds navigation from the menu hierarchy, icons and order.
+- Hybrid and background-only plugins both declare a `background` entry point. They register handlers in `activate` and clean up in `deactivate`.
 </details>
 
 ## Following an original photo
@@ -42,35 +45,55 @@ The scanner finds game albums, screenshots and recordings. You can also link you
 
 <!-- meow:scan -->
 
-The **1.1.0** decoder in 3.0.0 reads location, in-game time, focal length, aperture and the character’s pose when the original contains that data. Look in `GamePlayPhotos` for photos saved by the in-game camera. Screenshots and smaller copies usually lack those details.
+Look in `GamePlayPhotos` for the original saved by the in-game camera. Screenshots and smaller copies often lack the data you need to recreate the shot.
 
 <!-- meow:photo -->
 
+### Comparing the offline decoders
+
+**Stable 3.0.0 ships with decoder 1.1.0.** Decoder **1.2.0** reached the main branch on December 27. Choose an input to compare the results and see how a plugin calls the newer decoder.
+
+<!-- meow:decoder -->
+
 <details>
-<summary>Offline decoding, outfit codes and parameter archives</summary>
+<summary>What can you recover from photos and share codes?</summary>
 
-`decode` reads a single photo and its EXIF data. `decode-many` retrieves locations in batches, with progress, cancellation and resume support. `share-code-parse` handles outfit and housing codes. A local payload can also reveal clothing, patterns and accessories.
-
-`params-export` and `params-import` write and validate archives. Version 1 omits photo UIDs and account bytes by default, but may retain raw outfit data. Use `info` to check the decoder and `cache-clear` to clear its memory cache.
+- **Photos** Version 1.2.0 reads scene, weather, lens, filter, lighting and pose data for Nikki and Momo. It can also identify multiplayer, quest and editing flags, clothing, dyes, effects, weapons, interactive objects, mounts and vehicles. Known items have Chinese labels. Corrupt fields leave the readable ones intact.
+- **Missing data** Without a UID, the decoder tries the generic camera parser. If the original fails or lacks usable data, it looks for a high-resolution copy with the same name in the library. An ambiguous account prevents automatic selection.
+- **Camera codes** The decoder reads versions 1–3, JSON and CSV. It distinguishes the focal length slider from the value in millimeters and prefers lens values recorded in the photo.
+- **Outfit and home codes** A short code reveals a timestamp and account bytes or a server name. Clothing, accessories and a home summary require a matching local cache or backup. All parsing happens on the device.
 </details>
 
 <details>
-<summary>What changed on the main branch on December 27?</summary>
+<summary>Seven original handlers and seven new ones</summary>
 
-Decoder **1.2.0** distinguishes regular, check-in, collage and DIY shots. It reads collage templates, layouts and settings for up to 128 photos. New fields cover lenses, filters, lighting, multiplayer status, quest and editing flags, poses, clothing, dyes, effects, weapons, interactive objects, mounts and vehicles. Known items include their Chinese names.
+The caller declares `handlers.call` and uses `ctx.handlers.callOther` to reach `nikki.decoder`. The decoder only requests `library.read` and has no menu entry.
 
-Without a UID, it tries the generic camera parser. When data is missing, it looks for a high-resolution copy with the same name and skips automatic selection if the account is ambiguous. The seven original handlers remain available alongside seven new calls.
+| Task | Available since 1.1.0 |
+| --- | --- |
+| One photo or a batch | `decode`, `decode-many` |
+| Share codes | `share-code-parse` |
+| Parameter archives | `params-export`, `params-import` |
+| Checks and memory cache | `info`, `cache-clear` |
 
-| Input | New calls |
+| Input | New in 1.2.0 |
 | --- | --- |
 | Camera and share payloads | `camera-params-parse`, `share-payload-parse` |
 | QR codes and sharing history | `share-qr-parse`, `share-history-parse` |
 | ParamBox manifests | `parambox-import`, `parambox-export` |
 | Chunked results | `result-read` |
 
-Other plugins use `ctx.handlers.callOther`. Single-photo calls return details by default. For batches, set `includeDetails` to get that information and resume with `pendingIds`.
+Single-photo calls return details by default. For batches, set `includeDetails`, follow progress, cancel or resume with `pendingIds`. For `RESULT_CHUNKED`, restore each chunk to bytes, concatenate in order and then decode the JSON.
 
-Version 2 archives support camera parameters. By default, the exporter recursively removes account data, character IDs, paths and raw payloads. Review share codes, places and names before sending a file. ParamBox calls convert only manifests and omit original paths by default. Keep directory backups private because they can include covers and file paths.
+Advanced parsing requires the Windows x64 bridge. Check `bridge.ok` with `info`. Basic photo and outfit fields remain available if the bridge fails. Image QR recognition and ParamBox conversion require a working bridge.
+</details>
+
+<details>
+<summary>What should I check before sharing a backup?</summary>
+
+Exports default to archive v1. In decoder 1.2.0, choose v2 to include detailed settings. Imports check the archive’s integrity, validate individual entries and keep the valid ones. Review share codes, locations and names before sharing.
+
+The ParamBox calls convert manifests containing collections, tags and items. They omit original paths by default. The local command-line tool can unpack, package and merge full directories. Keep those backups private because they include cover images and paths.
 
 [Read the decoder 1.2.0 notes](https://github.com/QianQianLuLu1/MeowStarMap/blob/b5aacc4f280c2716db4bbcfcc6c481edc90083ea/meow-star-map/plugins/nikki-decoder-plugin/README.md)
 </details>
@@ -98,8 +121,10 @@ The [plugin guide](/en/tools/meowstarmap/#plugins) groups 14 optional tools by t
 | C Drive Cleaner, Host Doctor | Inspect disk usage and diagnose app problems |
 | Plugin Market, Custom Update Source | Get plugins or choose a desktop update feed |
 
-The standalone editor 1.4.0 requires a client that accepts 200 MB plugin packages. Stable 3.0.0 cannot install it. NikkiSync is a reference plugin you build yourself.
+NikkiSync is a reference plugin you build yourself.
 </details>
+
+The [source for Image & Video Editor 1.4.0](https://github.com/QianQianLuLu1/MeowStarMap/tree/7dc5b7357fb0e6bc9ce96703cc6e2800b81abee9/meow-star-map/plugins/meow-editor) joined the development branch on December 29. Its signed ZIP needs a Windows x64 host that accepts 200 MB packages. Stable 3.0.0 cannot install it. Drafts stay on the computer and exports produce copies. Back up drafts and studio projects, then disable the old version before updating in place.
 
 ### Installing and starting a plugin
 
@@ -114,7 +139,7 @@ The market and author plugins submit packages through `ctx.install.requestPackag
 
 The app shows market certification and author signatures separately. It verifies Ed25519 signatures offline using a built-in public key for the market. It records the author’s key fingerprint for each plugin name on first verification. Subsequent signatures must match. Review the source and requested permissions of an unsigned package.
 
-Renderer and hybrid plugins have 20 seconds to signal readiness. If a plugin times out, the host asks whether to wait. After another 30 seconds without a response, the host disables a third-party extension or reloads the built-in interface.
+Renderer and hybrid plugins signal when their UI is ready. If they time out, a dialog lets you keep waiting or flag a problem. Flagging a problem has the same effect as leaving the dialog unanswered.
 
 <!-- meow:lifecycle -->
 
@@ -123,11 +148,11 @@ An in-place update requires a higher version and preserves enablement, settings 
 
 ## Slots and permissions
 
-Plugins declare entry points in the `slots` field of `manifest.json`. A photo selection tool, for example, can use `media.actions` to add a button when you select several images.
+Plugins declare entry points in the `slots` field of `manifest.json`. To add an Edit button for a selection, use `media.actions` and specify the file types and selection sizes the tool accepts.
 
 <!-- meow:slots -->
 
-Reading photos, changing ratings and permanently deleting files each require separate access. Select an action below to check its scope. Network calls also need approval for the relevant domains and endpoints.
+Reading photos, moving items to trash and permanently deleting files each require separate access. Select an action below to check its scope. Network calls also need approval for the relevant domains and endpoints.
 
 <!-- meow:permissions -->
 
@@ -136,25 +161,31 @@ Reading photos, changing ratings and permanently deleting files each require sep
 
 `ctx.ui.openOverlay` and `closeOverlay` manage a single overlay. `openMediaDetail` opens the host’s full-screen viewer. Use `ctx.storage` for plugin preferences. The built-in UI reserves the `core:` prefix.
 
-Register themes with `ctx.registerTheme`. Custom controls can use `ctx.ui.motion` to read and subscribe to motion preferences for controls, navigation, overlays, loading and the gallery. Use solid surfaces when transparency is reduced and system colors in forced-colors mode.
+Register themes with `ctx.registerTheme` and supply light and dark styles. Use `ctx.ui.motion` to follow preferences for controls, navigation, overlays, loading and the gallery. Reduced motion keeps short fades and color changes. Off shows results immediately. Use solid surfaces for reduced transparency and system colors in forced-colors mode.
 </details>
 
 <details>
 <summary>Background jobs, events and the system tray</summary>
 
-The host supports one-off tasks, schedules set with `intervalMinutes` and persistent services. Plugins of the same kind share a background process. The permission list provides no process isolation. Install extensions only from trusted sources.
+Use `job` for one-off tasks, `scheduled` with `intervalMinutes` for recurring tasks and `service` for persistent services. Plugins of the same type share a process. The host tries to restart it if it exits. Install only trusted extensions because plugins lack process isolation.
 
-Use `ctx.handlers.call` for a plugin’s own background code and `callOther` for authorized calls to another plugin. Send events with `ctx.events.emit` and receive them with `ctx.events.on`.
+Use `ctx.handlers.call` for a plugin’s own background code and `callOther` for authorized calls to another plugin. Use `ctx.events.emit` to send events to windows of the same plugin and `ctx.events.on` to receive them.
 
 `ctx.task.report` sends progress. Handle cancellation through `onCancel` or `isCancelled()`. When a persistent service is running, closing the main window hides the interface. Timers and direct connections keep working from the tray.
 </details>
 
+### Where plugin files go
+
+Plugins stage files with `ctx.files` and add them to the album with `ctx.library.import`. The host reads image dimensions, compares file contents and numbers conflicting names. Choose a scenario to see where the example photo ends up.
+
+<!-- meow:staging -->
+
 <details>
-<summary>Media, private files and video rendering</summary>
+<summary>Media access, private files and video rendering</summary>
 
-Use `ctx.library` for library access and `ctx.files` for private staging files. Use `plugin://` for packaged assets and `__files__` for private images. During `ctx.library.import` the host checks for duplicates by content, numbers conflicting names, detects dimensions and rolls back failed writes. A successful import moves the staged files by default. You can choose to keep a copy.
+Use `ctx.library` to page through media, inspect details and read thumbnails or streams. With permission, plugins can copy, move, rename, trash and restore files. Private files support chunked writes. The UI loads installed assets via `plugin://` and private images via `__files__`.
 
-Camera Studio can preview or install fonts, overlay a transparent PNG on a recording and export an MP4 with the original audio. It downloads FFmpeg on the first render. Use `MSM_FFMPEG_SOURCES` to configure download sources.
+Momo Camera Studio previews and installs fonts, saves PNG, JPEG and WebP batches, and overlays transparent PNGs on recordings. MP4 exports keep the original audio. The first render downloads FFmpeg. Use `MSM_FFMPEG_SOURCES` to configure sources. The separate Image & Video Editor 1.4.0 package includes FFmpeg and offline models.
 </details>
 
 ## Connecting devices
@@ -163,11 +194,13 @@ The desktop app includes a Sync page. With the NikkiSync example plugin, scan a 
 
 <!-- meow:pair -->
 
+LAN albums, local browser services and remote transfers each have their own permissions. Check which media the recipient can access before sharing.
+
 <details>
 <summary>Network access, secrets and peer-to-peer transfers</summary>
 
 - `ctx.net.request` reaches approved HTTPS endpoints through the host. Plugins can store, check and remove secrets using `ctx.secrets`. The host injects secrets when needed and keeps their contents private.
-- `ctx.net.ws` manages WSS connections and reconnection. `ctx.net.probe` checks network conditions and upload usage in read-only mode.
+- `ctx.net.ws` manages WSS connections and reconnection, sharing domain approvals with HTTPS. `ctx.net.probe` checks network conditions and upload usage in read-only mode.
 - `ctx.identity.summary()` returns a plugin’s public key and fingerprint. Use `sign()` for a purpose-specific signature.
 - `ctx.net.p2p` requests a WebRTC data channel. Each plugin version needs separate approval. Direct transfers depend on both devices’ networks.
 </details>
@@ -175,14 +208,21 @@ The desktop app includes a Sync page. With the NikkiSync example plugin, scan a 
 <details>
 <summary>LAN listeners and local browser services</summary>
 
-A background plugin declares `listeners` in its manifest and requests `net.listen` before using `ctx.net.serve()` for HTTPS or WebSocket services. The default LAN port is 27124. The browser service listens only on the local machine. Local discovery uses `127.0.0.1:27126`. The plugin handles pairing and authentication.
+A background plugin declares `listeners` in its manifest and requests `net.listen` before using `ctx.net.serve()` for HTTPS or WebSocket services. The plugin handles pairing and authentication.
+
+| Client | Service location | What to check |
+| --- | --- | --- |
+| Device on the LAN | Port 27124 by default | Approve the listener. Adding a Windows Firewall rule requires separate consent |
+| Local browser | Discovery at `127.0.0.1:27126` | Check the website origin and local certificate |
 
 `ctx.tls.identity()` reads the certificate and fingerprint. Installing a local root certificate for the browser service requires separate consent. It is independent of the app signing and NikkiSync certificates and remains installed after removing the plugin.
 </details>
 
 ## Plugin limits at a glance
 
-The package limits differ between **stable 3.0.0** and the **3.0.1 source tree**. [Compare package sizes](/en/tools/meowstarmap/#changelog) or expand a section for exact limits.
+[Compare package limits](/en/tools/meowstarmap/#changelog) for **stable 3.0.0** and the **3.0.1 source tree**. Separate limits apply to batch operations and transfers.
+
+<!-- meow:limits -->
 
 <details>
 <summary>Packages, storage and background calls</summary>
@@ -240,4 +280,4 @@ $env:MSM_TELEMETRY_DISABLED = "1"
 
 [Download stable 3.0.0](https://github.com/QianQianLuLu1/MeowStarMap/releases/tag/MeowStarMap-3.0.0) · [Migrate from 2.x](/en/tools/meowstarmap/#quickstart) · [Read the plugin developer guide](https://github.com/QianQianLuLu1/MeowStarMap/blob/main/docs/PLUGIN-DEVELOPMENT.md)
 
-As of December 28, 2026, 3.0.1 has no public stable installer. The source includes the Soft material and larger package limits. The December 27 main branch also added an update prompt at startup and decoder 1.2.0.
+As of December 30, 2026, the public stable release is **3.0.0**. The 3.0.1 source changes the Soft finish and package limits. The main branch adds startup update checks and decoder 1.2.0. The development branch also includes the editor source.

@@ -449,7 +449,7 @@ export function continuityTests(visit, galleryUrl, engine) {
   test('喵星图手机切换流程平滑改变高度，快速改选后可继续展开', async t => {
     const page = await visit(t, '/en/tools/meowstarmap/', { viewport: phone })
     const group = page.locator('#overview .ms-picker')
-    await group.locator('input:checked').focus()
+    await group.locator('[name="ms-tour"]:checked').focus()
     const sizes = await group.evaluate(async el => {
       await document.fonts.ready
       const heights = [el.offsetHeight]
@@ -469,7 +469,7 @@ export function continuityTests(visit, galleryUrl, engine) {
     await group.locator('summary:visible').click()
     assert.ok(await group.evaluate(el => el.offsetHeight > el.querySelector('.ms-choice').offsetHeight + 550))
     if (await page.evaluate(() => matchMedia('(hover:hover)').matches)) {
-      const image = group.locator('[data-screenshot]:visible img')
+      const image = group.locator('[data-screenshot="camera"] img')
       await image.hover()
       assert.ok(await image.evaluate(el => ['none', '1'].includes(getComputedStyle(el).scale)))
     }

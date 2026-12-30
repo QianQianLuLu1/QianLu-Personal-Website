@@ -355,12 +355,24 @@ try {
         assert.doesNotMatch(detail.text, /releases\/tag\/MeowStarMap-3\.0\.1|Installer-3\.0\.1\.exe/)
         assert.match(log, /data-version="3\.0\.1" data-status="development"/)
         assert.match(log, /data-source-progress[\s\S]*datetime="2026-12-27"[\s\S]*ParamBox/)
+        assert.match(log, /data-plugin-progress[\s\S]*datetime="2026-12-29"[\s\S]*7dc5b735[\da-f]+\/meow-star-map\/plugins\/meow-editor/)
         assert.match(log, /data-version="3\.0\.0" data-status="stable"[\s\S]*datetime="2026-12-19"/)
         assert.ok(detail.text.includes('href="' + prefix + '/posts/meowstarmap-3-0/"'))
         assert.ok(detail.text.includes('href="https://plugin.qianqianlulu.cn/"'))
         assert.equal((detail.text.match(/name="ms-layout"/g) ?? []).length, 4)
         assert.equal((detail.text.match(/name="ms-tour"/g) ?? []).length, 5)
         assert.equal((detail.text.match(/name="ms-plugins"/g) ?? []).length, 5)
+        assert.equal((detail.text.match(/data-plugin-demo="/g) ?? []).length, 14)
+        assert.equal((detail.text.match(/name="ms-motion-group"/g) ?? []).length, 5)
+        assert.equal((detail.text.match(/name="ms-installer"/g) ?? []).length, 4)
+        assert.equal((detail.text.match(/name="ms-editor"/g) ?? []).length, 5)
+        for (const shot of ['scan', 'home', 'video', 'profiles', 'catalog', 'hidden', 'history', 'install-failure', 'uninstall-warning']) {
+          assert.ok(detail.text.includes('data-screenshot="' + shot + '"'), shot)
+        }
+        const media = new Set(detail.text.match(/\/projects\/meowstarmap\/[a-z0-9-]+\.webp/g))
+        for (const image of media) {
+          assert.ok(existsSync(join(distDir, 'client', image)), '缺少导览资源 ' + image)
+        }
         assert.deepEqual([...detail.text.matchAll(/data-plugin="([^"]+)"/g)].map(m => m[1]), [
           'flashgaze', 'dedup', 'tools', 'editor', 'footprints', 'yearbook', 'assistant', 'sync',
           'cross-share', 'cube', 'cleaner', 'doctor', 'market', 'updates'
@@ -573,6 +585,9 @@ try {
   const enArticleHtml = decodeHtml(enArticle.text)
   for (const [html, prefix] of [[articleHtml, ''], [enArticleHtml, '/en']]) {
     assert.ok(html.includes('class="architecture"'))
+    for (const figure of ['data-runtime', 'data-decoder', 'data-staging', 'data-limits']) {
+      assert.ok(html.includes(figure), prefix + ' 专题缺少图解 ' + figure)
+    }
     assert.match(html, /href="\/projects\/meowstarmap\/camera\.webp"[^>]+data-screenshot="camera"/)
     assert.deepEqual([...html.matchAll(/data-flow="([^"]+)"/g)].map(m => m[1]), ['scan', 'trash', 'install', 'lifecycle', 'pair'])
     assert.doesNotMatch(html, /<!-- meow:/)
@@ -930,10 +945,9 @@ try {
   assert.ok(zhFeedItems.length >= 2, 'RSS 应包含文章与友链条目')
   const zhArticleItem = zhFeedItems.find((item) => item.title === '喵星图 3.0：一次彻底的重写')
   assert.ok(zhArticleItem, 'RSS 应包含中文文章条目')
-  assert.ok(
-    String(zhArticleItem.description).includes('Electron 41 + React 19 架构与插件体系'),
-    'RSS 文章条目应保留摘要 description'
-  )
+  const meowSummary = lang => read('src/content/posts/meowstarmap-3-0-' + lang + '.md')
+    .match(/^description: '(.+)'\r?$/m)[1]
+  assert.equal(zhArticleItem.description, meowSummary('zh'), 'RSS 应同步中文专题摘要')
   assert.ok(Array.isArray(zhArticleItem.category) && zhArticleItem.category.includes('喵星图'), 'RSS 文章条目应保留分类/标签')
   const zhFriendItem = zhFeedItems.at(-1)
   assert.equal(zhFriendItem.title, '友情链接', 'RSS 末尾应追加中文友情链接条目')
@@ -946,6 +960,8 @@ try {
   assert.ok(!enRss.text.includes('content:encoded'), '英文 RSS 不应输出 content:encoded 正文全文')
   assert.ok(!enRss.text.includes('People often ask how I got into photography.'), '英文 RSS 不应包含英文正文全文')
   const enFeedItems = feedItems(enRss.text)
+  assert.equal(enFeedItems.find(item => item.link.endsWith('/en/posts/meowstarmap-3-0/'))?.description,
+    meowSummary('en'), 'RSS 应同步英文专题摘要')
   const enArticleItem = enFeedItems.find((item) => item.title === 'The Photography Journey: From Gear to Style')
   assert.ok(enArticleItem, '英文 RSS 应包含英文文章条目')
   assert.ok(String(enArticleItem.description).length > 0, '英文 RSS 文章条目应保留摘要 description')

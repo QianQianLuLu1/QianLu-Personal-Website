@@ -31,6 +31,8 @@ for (const group of document.querySelectorAll<HTMLElement>(groups)) {
   group.addEventListener('change', event => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.closest(groups) !== group) return;
+    // 只切换本组，忽略面板内部独立的示例控件。导出示例的重复文件开关也会更新结果。
+    if (input.name !== active!.name && !group.matches('[data-export-example]')) return;
     const previous = active!;
     if (input.type === 'radio') active = input;
     const current = active!;

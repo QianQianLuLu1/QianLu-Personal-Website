@@ -1,0 +1,103 @@
+---
+import { Check, Heart, Star } from 'lucide-react';
+import PluginPhoto from './PluginPhoto.astro';
+import type { Lang } from '../../i18n/ui';
+
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const photos = [
+  { id: '04', name: zh ? '月夜合影' : 'Moonlit portrait', stars: 5, favorite: true },
+  { id: '06', name: zh ? '花海之约' : 'Flower field', stars: 4, favorite: true },
+  { id: '01', name: zh ? '星光裙摆' : 'Starlit dress', stars: 3, favorite: false },
+  { id: '02', name: zh ? '星光裙摆近景' : 'Starlit close-up', stars: 5, favorite: false }
+];
+---
+<fieldset class="album" data-sample-album>
+  <legend>{zh ? '试着筛选并勾选样片' : 'Filter and select sample photos'}</legend>
+  <div class="filters">
+    <label><input type="checkbox" name="ms-favorites" />{zh ? '只看收藏' : 'Favorites'}</label>
+    <label><input type="checkbox" name="ms-top-rated" />{zh ? '只看五星' : 'Five stars'}</label>
+    <button type="button" data-select-all hidden>{zh ? '全选当前结果' : 'Select results'}</button>
+  </div>
+  <div class="prints">
+    {photos.map(({ id, name, favorite, stars }) => (
+      <label class:list={['print', { favorite, top: stars === 5 }]}>
+        <input type="checkbox" name="ms-photo" value={id} />
+        <span class="frame">
+          <PluginPhoto sample={id} />
+          {favorite && <span class="favorite-icon"><Heart size={15} fill="currentColor" aria-hidden="true" /><span class="sr-only">{zh ? '已收藏' : 'Favorite'}</span></span>}
+          <span class="tick"><Check size={15} aria-hidden="true" /></span>
+        </span>
+        <span class="info">{name}<span><Star size={13} fill="currentColor" aria-hidden="true" />{stars}<span class="sr-only">{zh ? '星' : ' stars'}</span></span></span>
+      </label>
+    ))}
+  </div>
+  <div class="bar" hidden>
+    <output aria-live="polite" aria-atomic="true">
+      {zh ? '当前结果已选 ' : 'Selected in view ' }<b data-count>0</b> / <span data-total>{photos.length}</span>
+    </output>
+    <button type="button" data-clear>{zh ? '清空选择' : 'Clear selection'}</button>
+  </div>
+</fieldset>
+<script>
+  for (const album of document.querySelectorAll<HTMLElement>('[data-sample-album]')) {
+    const photos = [...album.querySelectorAll<HTMLInputElement>('[name="ms-photo"]')];
+    const filter = album.querySelector<HTMLInputElement>('[name="ms-favorites"]')!;
+    const rating = album.querySelector<HTMLInputElement>('[name="ms-top-rated"]')!;
+    const all = album.querySelector<HTMLButtonElement>('[data-select-all]')!;
+    const clear = album.querySelector<HTMLButtonElement>('[data-clear]')!;
+    const visible = () => photos.filter(photo => {
+      const tile = photo.closest('label')!;
+      return (!filter.checked || tile.classList.contains('favorite')) &&
+        (!rating.checked || tile.classList.contains('top'));
+    });
+    const update = () => {
+      const matches = visible();
+      album.querySelector('[data-count]')!.textContent = String(matches.filter(item => item.checked).length);
+      album.querySelector('[data-total]')!.textContent = String(matches.length);
+    };
+    all.hidden = clear.parentElement!.hidden = false;
+    album.addEventListener('change', update);
+    all.addEventListener('click', () => {
+      for (const photo of visible()) photo.checked = true;
+      update();
+    });
+    clear.addEventListener('click', () => {
+      for (const photo of photos) photo.checked = false;
+      update();
+    });
+    window.addEventListener('pageshow', update);
+    update();
+  }
+</script>
+<style>
+  .album { min-width: 0; margin-top: 1.4rem; }
+  legend { font-weight: 600; }
+  .filters, .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .9rem; }
+  [hidden] { display: none; }
+  .filters label, button { min-height: 44px; cursor: pointer; display: flex; gap: .45rem; align-items: center; }
+  .filters input { accent-color: var(--accent); width: 1rem; height: 1rem; }
+  button { margin-inline-start: auto; color: var(--accent); font-weight: 560; }
+  button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .prints { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-top: .4rem; }
+  .album:has([name="ms-favorites"]:checked) .print:not(.favorite),
+  .album:has([name="ms-top-rated"]:checked) .print:not(.top) { display: none; }
+  .print { min-width: 0; position: relative; cursor: pointer; }
+  .print input { position: absolute; inset: 0; z-index: 1; cursor: pointer; width: 100%; height: 100%; opacity: 0; }
+  .frame { display: grid; aspect-ratio: 1.25; border-radius: .8rem; position: relative; overflow: hidden; background: var(--surface-muted); }
+  .frame :global(img) { transition: scale var(--duration-base); }
+  .tick, .favorite-icon { position: absolute; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; top: .5rem; right: .5rem; border-radius: 50%; color: white; background: #17191f7a; }
+  .favorite-icon { left: .5rem; right: auto; }
+  .tick { border: 1.5px solid white; }
+  .print input:not(:checked) + .frame .tick :global(svg) { display: none; }
+  .print input:checked + .frame .tick { background: var(--accent); color: var(--on-accent); }
+  .print input:checked + .frame { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .print input:focus-visible + .frame { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .info, .info span { display: flex; align-items: center; gap: .25rem; font-size: .82rem; }
+  .info { margin-block: .45rem; justify-content: space-between; }
+  .info > span { color: var(--accent); }
+  .bar { color: var(--ink-soft); border-top: 1px solid var(--line); margin-top: .3rem; }
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) { .print:hover :global(img) { scale: 1.03; } }
+  @media (max-width: 639px) { .prints { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (forced-colors: active) { .tick { background: Canvas; color: CanvasText; border-color: CanvasText; } }
+</style>

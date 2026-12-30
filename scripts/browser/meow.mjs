@@ -2,6 +2,127 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 export function meowTests(visit) {
+  const pick = async (page, name, value) =>
+    page.locator('label:has(input[name="ms-' + name + '"][value="' + value + '"])').click()
+
+  test('喵星图双语导览的首屏、正文和目录边缘对齐，展开插件与文件操作不溢出', async t => {
+    for (const prefix of ['', '/en']) {
+      const page = await visit(t, prefix + '/tools/meowstarmap/', {
+        reducedMotion: 'reduce', viewport: { width: 320, height: 700 }
+      })
+      await page.waitForFunction(() => document.fonts.status === 'loaded')
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const result = await page.evaluate(() => {
+          const rect = selector => document.querySelector(selector).getBoundingClientRect()
+          const hero = rect('.ms-hero')
+          const body = rect('#overview')
+          const end = rect('[data-meow] aside')
+          const issues = []
+          if (Math.abs(hero.left - body.left) > 1 ||
+              Math.abs(hero.right - (end.width ? end.right : body.right)) > 1) issues.push('columns')
+          const check = name => {
+            if (document.documentElement.scrollWidth > innerWidth) issues.push(name)
+          }
+          check('initial')
+          for (const details of document.querySelectorAll('.ms-file-notes details, [data-maintenance]')) {
+            details.open = true
+            check(details.querySelector('summary').innerText)
+            details.open = false
+          }
+          for (const tab of document.querySelectorAll('[name="ms-plugins"]')) {
+            tab.checked = true
+            const panel = document.getElementById(tab.getAttribute('aria-controls'))
+            for (const item of panel.querySelectorAll('[data-plugin]')) {
+              item.open = true
+              if (!item.querySelector('[data-plugin-demo]').offsetHeight) issues.push(item.dataset.plugin + ' hidden')
+              check(item.dataset.plugin)
+            }
+          }
+          return issues
+        })
+        assert.deepEqual(result, [], prefix + ' at ' + width + 'px')
+      }
+    }
+  })
+
+  test('喵星图的参数和筛选示例独立工作，批量选择只影响当前筛选结果', async t => {
+    const page = await visit(t, '/tools/meowstarmap/', { reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
+    await pick(page, 'field', 'lens')
+    assert.match(await page.locator('#field-lens:visible').innerText(), /50 mm/)
+    await page.locator('[name="ms-field"]:checked').focus()
+    await page.keyboard.press('ArrowRight')
+    assert.match(await page.locator('#field-light:visible').innerText(), /35%/)
+    await pick(page, 'tour', 'selection')
+    const album = page.locator('[data-sample-album]')
+    await album.locator('[name="ms-favorites"]').check()
+    assert.equal(await album.locator('[name="ms-photo"]:visible').count(), 2)
+    await album.locator('[name="ms-top-rated"]').check()
+    await album.locator('[data-select-all]').click()
+    assert.equal(await album.locator('[data-count]').textContent(), '1')
+    await album.locator('[name="ms-favorites"]').uncheck()
+    assert.equal(await album.locator('[data-total]').textContent(), '2')
+    assert.equal(await album.locator('[name="ms-photo"]:checked').count(), 1)
+    await album.locator('[data-clear]').click()
+    assert.equal(await album.locator('[data-count]').textContent(), '0')
+    await pick(page, 'tour', 'camera')
+    assert.ok(await page.locator('#field-light').isVisible())
+    assert.equal(await page.locator('.ms-steps > label:has(.ms-selection) input').getAttribute('value'), 'camera')
+  })
+
+  test('喵星图选片、拼图、剪辑、足迹和年报随示例切换，外层分类保持选中', async t => {
+    const page = await visit(t, '/en/tools/meowstarmap/', { viewport: { width: 320, height: 730 }, reducedMotion: 'reduce' })
+    const choose = (name, value) => pick(page, name, value)
+    const checkWidth = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await choose('score', '90')
+    assert.match(await page.locator('[data-score-count]').innerText(), /1\s*\/\s*4/)
+    await page.locator('[data-plugin="dedup"] summary').click()
+    await choose('keep', '02')
+    assert.ok(await page.locator('label:has([name="ms-keep"][value="02"]) .kept').isVisible())
+    await choose('plugins', 'create')
+    await choose('collage', 'stack')
+    await choose('watermark', 'off')
+    assert.ok(await page.locator('[data-watermark]').isHidden())
+    await page.locator('[data-plugin="editor"] summary').click()
+    for (const value of ['organize', 'edit', 'insights', 'revisit', 'studio']) {
+      await choose('editor', value)
+      assert.equal(await page.locator('[data-workspace]:visible').getAttribute('data-workspace'), value)
+      await checkWidth()
+    }
+    await choose('editor-time', '7')
+    assert.ok(await page.locator('[data-editor-timeline] [data-time="7"]').isVisible())
+    assert.ok(await page.locator('[name="ms-plugins"][value="create"]').isChecked())
+    await choose('plugins', 'recap')
+    await choose('location', 'breezy')
+    assert.match(await page.locator('[data-place]:visible').innerText(), /07:40/)
+    await page.locator('[data-plugin="yearbook"] summary').click()
+    await choose('report', 'year')
+    assert.equal(await page.locator('[data-trend="year"]:visible .bars i').count(), 12)
+    await choose('report', 'cover')
+    assert.ok(await page.locator('[data-cover]').isVisible())
+    await checkWidth()
+  })
+
+  test('喵星图动效分组、模拟卸载的数据去向与安装回滚说明', async t => {
+    const page = await visit(t, '/tools/meowstarmap/', { viewport: { width: 768, height: 1024 }, reducedMotion: 'reduce' })
+    await page.locator('[data-appearance-demo]').click()
+    assert.ok(await page.locator('[name="ms-sample"]').isChecked())
+    await page.locator('[name="ms-motion-group"][value="loading"]').uncheck()
+    await pick(page, 'motion', 'off')
+    await pick(page, 'motion', 'auto')
+    assert.equal(await page.locator('[name="ms-motion-group"]:checked').count(), 4)
+    await pick(page, 'installer', 'failure')
+    assert.ok(await page.locator('[data-screenshot="install-failure"]').isVisible())
+    await page.locator('[data-maintenance="migration"] summary').click()
+    assert.equal(await page.locator('[data-removal-result] .kept:visible').count(), 3)
+    await page.locator('[name="ms-clear-user-data"]').check()
+    assert.equal(await page.locator('[data-removal-result] .kept:visible').count(), 1)
+    assert.equal(await page.locator('[data-removal-result] .removed:visible').count(), 2)
+    await page.locator('[data-maintenance="updates"] summary').click()
+    await pick(page, 'update-stage', 'fail')
+    assert.ok(await page.locator('#ms-update-stage-fail').isVisible())
+  })
+
   test('喵星图画廊用键盘切换，查看原图后恢复焦点和滚动位置', async t => {
     const page = await visit(t, '/tools/meowstarmap/', {
       reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }
@@ -89,7 +210,7 @@ export function meowTests(visit) {
       await plugin.locator('.sources').waitFor()
       assert.equal(await page.locator('[data-plugin][open]:visible').count(), 1)
       if (id === 'editor') assert.match(await plugin.innerText(), /200 MB.*3\.0\.0/)
-      if (id === 'sync') assert.match(await plugin.locator('a').getAttribute('href'), /nikkisync-plugin/)
+      if (id === 'sync') assert.match(await plugin.locator('.sources a').getAttribute('href'), /nikkisync-plugin/)
       await fits()
     }
   })
@@ -100,6 +221,8 @@ export function meowTests(visit) {
     })
     const photo = page.locator('.prose [data-screenshot="camera"]')
     await photo.scrollIntoViewIfNeeded()
+    // Wait for the now lower, lazy-loaded screenshot to select and load its srcset candidate.
+    await page.waitForFunction(() => document.querySelector('.prose [data-screenshot="camera"] img')?.naturalWidth > 0)
     await photo.locator('img').evaluate(img => img.decode())
     const viewer = page.locator('#ms-viewer')
     await page.route('**/projects/meowstarmap/camera.webp', route =>
@@ -120,6 +243,8 @@ export function meowTests(visit) {
     await page.keyboard.press('ArrowRight')
     assert.equal(await ref.locator('.scope:visible b').innerText(), 'library.write')
     assert.ok(await ref.locator('input:checked').evaluate(el => el.clientHeight >= 40 && getComputedStyle(el).outlineStyle !== 'none'))
+    await ref.locator('.scope:visible a').click()
+    await ref.locator('[id="api-library.write"]').waitFor()
   })
 
   test('喵星图禁用脚本仍可浏览、打开原图、展开技术细节及查阅全部插槽和权限', async t => {
@@ -128,8 +253,16 @@ export function meowTests(visit) {
     })
     await page.locator('.ms-gallery label').last().click()
     assert.equal(await page.locator('.ms-gallery a:visible').getAttribute('href'), '/projects/meowstarmap/timeline.webp')
+    await pick(page, 'field', 'pose')
+    assert.ok(await page.locator('#field-pose').isVisible())
+    await pick(page, 'score', '70')
+    assert.match(await page.locator('[data-score-count]').innerText(), /3\s*\/\s*4/)
     await page.locator('#guides a').click()
     await page.waitForURL('**/posts/meowstarmap-3-0/')
+    await pick(page, 'decoder', 'archive')
+    assert.ok(await page.locator('[data-decoder-case="archive"]').isVisible())
+    await pick(page, 'staging', 'failed')
+    assert.ok(await page.locator('[data-stage-case="failed"]').isVisible())
     for (const [kind, count] of [['slots', 7], ['permissions', 13]]) {
       const ref = page.locator('[data-reference="' + kind + '"]')
       assert.equal(await ref.locator('label').count(), count)

@@ -195,7 +195,7 @@ bundled: false
 
 仅 `meowstarmap-3-0` 使用[按日期选稿](src/lib/posts/postViews.ts)。后台已发布同键文章时，比较双方的 `updatedDate`，缺失时取各自的 `pubDate`。只有[中文本地稿](src/content/posts/meowstarmap-3-0-zh.md)严格较新才替换内容，首次发布时间沿用后台。时间相同、后台较新或日期无法比较时采用后台稿。后台下架后，两种语言的文章和工具详情中的专题入口一起隐藏。该文不设置 `bundled`。
 
-同步修改[英文稿](src/content/posts/meowstarmap-3-0-en.md)时保留相应位置的 `<!-- meow:… -->` 标记。[专题组件](src/components/meow/Article.astro)只为这篇文章的指定标记插入架构图、操作流程、插槽和权限选择器。普通后台 Markdown 可直接接管，无须复制图解。插槽与权限说明在 [meowApi.ts](src/data/meowApi.ts) 中维护。
+同步修改[英文稿](src/content/posts/meowstarmap-3-0-en.md)时保留相应位置的 `<!-- meow:… -->` 标记。[专题组件](src/components/meow/Article.astro)只为这篇文章的指定标记插入图解。除架构、流程、插槽和权限外，`runtime` 对照三类插件的运行位置，`decoder` 对照两代解码器，`staging` 展示四种文件入库结果，`limits` 展示媒体与网络配额。普通后台 Markdown 可直接接管，无须复制图解。插槽与权限说明在 [meowApi.ts](src/data/meowApi.ts) 中维护。
 
 ### 计算机科普与相关阅读
 
@@ -298,7 +298,17 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 [工具资料](src/data/meow.ts)提供双语卡片和操作说明。[插件目录](src/data/meowPlugins.ts)区分市场版、作者独立签名包与源码参考插件。各插件有自己的版本和兼容要求。更新时核对[公开发行页](https://github.com/QianQianLuLu1/MeowStarMap/releases)、[官网](https://meow.qianqianlulu.cn)与[插件市场](https://plugin.qianqianlulu.cn/)。3.0.0 的正式下载与 3.0.1 源码变化分列，后续主分支变化记入开发记录的 `progress` 并附日期和对应提交范围。
 
-执行 `npm run build` 后可用 `node --test --test-name-pattern="喵星图" scripts/browser/motion.test.mjs` 检查双语交互、窄屏、键盘和无脚本浏览。后台选稿与下架场景由 `npm run test:integration` 覆盖。
+独立版中的 37 个条目按读者任务分布在两页。同一项能力可以从两页进入，选装插件的数量按唯一 ID 统计。
+
+| 核对范围 | 对应内容 |
+| --- | --- |
+| 图库与客户端 10 项 | 工具页的浏览、筛选、原片、导入、文件、回收、外观、通用设置、迁移与更新 |
+| 插件体系 22 项 | 工具页展示 13 款选装插件，另有自定义更新源归在客户端更新。专题覆盖微内核、启停健康、两代解码器、界面、后台、媒体、联网与监听 9 项 |
+| 权限与配额 5 项 | 专题的插槽、权限和安装、媒体、网络三组限制，工具页的容量对比图 |
+
+截至 2026 年 12 月 30 日，14 款选装工具包含 12 款市场插件、独立影像编辑器和需自行构建的 NikkiSync。市场中的旧解码器条目不重复计数。[影像编辑器 1.4.0 源码](https://github.com/QianQianLuLu1/MeowStarMap/tree/7dc5b7357fb0e6bc9ce96703cc6e2800b81abee9/meow-star-map/plugins/meow-editor)于 12 月 29 日进入开发分支，独立包需要支持 200 MB 安装包的宿主。
+
+更新界面图时在 `screens` 登记双语名称，保存同名 WebP 和 `-720.webp` 预览。客户端截图为 1440 × 900，安装和卸载向导为 980 × 680。示例照片另有 160 和 320 像素的缩略图。执行 `npm run build` 后可用 `node --test --test-name-pattern="喵星图|技术说明|截图" scripts/browser/motion.test.mjs` 检查双语交互、窄屏、键盘和无脚本浏览。后台选稿与下架场景由 `npm run test:integration` 覆盖。
 
 工具封面、截图与游戏画面的授权信息见[素材与署名](#素材与署名)。
 

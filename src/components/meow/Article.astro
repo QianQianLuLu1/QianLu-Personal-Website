@@ -1,7 +1,10 @@
 ---
 import type { Lang } from '../../i18n/ui';
 import { assets } from '../../data/meow';
-import { ArrowDown, ArrowRight, Blocks, Database, FileImage, LockKeyhole, Monitor, Puzzle } from 'lucide-react';
+import { ArrowDown, ArrowRight, Blocks, Check, Database, FileImage, LockKeyhole, Minus, Monitor, Puzzle } from 'lucide-react';
+import Decoder from './Decoder.astro';
+import ArticleStaging from './ArticleStaging.astro';
+import ArticleLimits from './ArticleLimits.astro';
 import Reference from './Reference.astro';
 import Screenshot from './Screenshot.astro';
 import Viewer from './Viewer.astro';
@@ -11,7 +14,7 @@ const { lang, html } = Astro.props;
 const zh = lang === 'zh';
 // Marked retains these comments. Expand only the named figures in this article,
 // leaving the heading IDs, ordinary Markdown and any newer API revision intact.
-const fragments = html.split(/<!-- meow:(architecture|scan|photo|trash|install|lifecycle|pair|slots|permissions) -->/);
+const fragments = html.split(/<!-- meow:(architecture|runtime|scan|photo|decoder|trash|install|lifecycle|pair|slots|permissions|staging|limits) -->/);
 const paths = {
   scan: zh ? [['游戏目录', '增量扫描', '本地索引', '画廊预览']] : [['Game folders', 'Scan changes', 'Local index', 'Gallery']],
   trash: zh
@@ -19,8 +22,8 @@ const paths = {
     : [['Delete a photo', 'Deleted items', 'Restore or empty'], ['Unlink a folder', 'Hidden items', 'Link the folder again']],
   install: zh ? [['选择 ZIP', '检查签名和版本', '确认权限', '登记并重载']] : [['Select ZIP', 'Verify publisher', 'Review access', 'Register and reload']],
   lifecycle: zh
-    ? [['激活', '20 秒内就绪', '显示入口'], ['超时', '询问是否继续', '重试或停用']]
-    : [['Activate', 'Ready within 20 s', 'Show tools'], ['Timeout', 'Prompt to wait', 'Retry or disable']],
+    ? [['激活界面', '20 秒内报告就绪', '正常使用'], ['就绪超时', '弹窗 30 秒未确认', '停用扩展或回滚界面']]
+    : [['Activate UI', 'Ready in 20 s', 'Use plugin'], ['Timeout', 'No answer in 30 s', 'Disable or revert UI']],
   pair: zh ? [['授权监听', '一次性配对', '只读浏览', '撤销授权']] : [['Allow listener', 'Pair once', 'Read media', 'Revoke access']]
 };
 const architecture = [
@@ -30,11 +33,43 @@ const architecture = [
   { icon: FileImage, name: zh ? '内置解码器' : 'Built-in decoder', sub: zh ? '相机、地点和搭配' : 'Camera, location and outfit' },
   { icon: Blocks, name: zh ? '后台插件' : 'Background plugins', sub: zh ? '任务、定时器和服务' : 'Jobs, schedules and services' }
 ];
+const runtimes = [
+  { id: 'renderer', label: zh ? '自定义画廊' : 'Gallery layout', ui: true, background: false },
+  { id: 'hybrid', label: zh ? '影像编辑器' : 'Image & Video Editor', ui: true, background: true },
+  { id: 'main-process', label: zh ? '离线解码器' : 'Offline decoder', ui: false, background: true }
+];
 ---
 <div class="prose">
   {fragments.map((part, i) => {
     if (i % 2 === 0) return <Fragment set:html={part} />;
     if (part === 'slots' || part === 'permissions') return <Reference kind={part} lang={lang} />;
+    if (part === 'decoder') return <Decoder lang={lang} />;
+    if (part === 'staging') return <ArticleStaging lang={lang} />;
+    if (part === 'limits') return <ArticleLimits lang={lang} />;
+    if (part === 'runtime') return (
+      <table data-runtime>
+        <thead><tr>
+          <th scope="col">{zh ? '插件类型与示例' : 'Plugin type and example'}</th>
+          <th scope="col">{zh ? '界面' : 'UI'}</th>
+          <th scope="col">{zh ? '后台' : 'Background'}</th>
+        </tr></thead>
+        <tbody>
+          {runtimes.map(type => (
+            <tr>
+              <th scope="row"><b>{type.id}</b><span>{type.label}</span></th>
+              {[type.ui, type.background].map(active => (
+                <td>
+                  <span class:list={['signal', { active }]}>
+                    {active ? <Check size={18} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
+                    <span class="sr-only">{active ? (zh ? '有' : 'Yes') : (zh ? '无' : 'No')}</span>
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
     if (part === 'photo') return (
       <figure class="photo">
         <Screenshot shot="camera" lang={lang} sizes="(min-width: 1024px) 850px, 85vw" />
@@ -90,6 +125,18 @@ const architecture = [
   .prose :global(summary) { line-height: 1.6; padding-block: .32rem; }
   .prose :global(details p) { font-size: .96rem; }
   .prose :global(details table) { overflow-wrap: anywhere; }
+  table[data-runtime] { display: table; width: 100%; table-layout: fixed; line-height: 1.45; }
+  [data-runtime] th:first-child { width: 48%; text-align: left; }
+  [data-runtime] th, [data-runtime] td { padding: .55rem .45rem; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+  [data-runtime] b { font: 600 .9rem/1.5 var(--font-mono); }
+  [data-runtime] th span { display: block; font-weight: 450; font-size: .84rem; }
+  .signal { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; color: var(--muted); }
+  .signal.active { background: var(--accent-soft); color: var(--accent); border-radius: 50%; }
+  @media (max-width: 470px) {
+    [data-runtime] th, [data-runtime] td { padding: .48rem .24rem; }
+    [data-runtime] th:nth-child(2) { width: 17%; }
+    [data-runtime] thead th, [data-runtime] b { font-size: .78rem; }
+  }
   .architecture, .flow {
     --branch: color-mix(in srgb, var(--accent) 44%, var(--surface));
     container-type: inline-size; margin: 1.4rem 0; line-height: 1.45;

@@ -6,7 +6,7 @@ import type { Lang } from '../../i18n/ui';
 interface Props { shot: Screen; lang: Lang; first?: boolean; sizes?: string }
 const { shot, lang, first = false, sizes = '(min-width: 1024px) 540px, (min-width: 768px) 430px, 90vw' } = Astro.props;
 const full = assets + shot + '.webp';
-const installer = shot === 'install-options';
+const installer = shot.startsWith('install-') || shot.startsWith('uninstall-');
 const alt = lang === 'zh'
   ? `喵星图 3.0.1 预览界面 · ${screens[shot].zh}`
   : `MeowStarMap 3.0.1 preview in Chinese · ${screens[shot].en}`;

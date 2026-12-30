@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Download, Monitor, Scale, Sparkles, Terminal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, Code2, Download, KeyRound, Monitor, Scale, Sparkles, Terminal } from 'lucide-react';
 import type { Tool } from '../data/tools';
 import { displayVersion } from '../data/toolChanges';
 import type { SitePost } from '../lib/content';
@@ -11,6 +11,7 @@ import MeowAppearance from './meow/Appearance.astro';
 import MeowPlugins from './meow/Plugins.astro';
 import MeowSetup from './meow/Setup.astro';
 import PackageLimits from './meow/PackageLimits.astro';
+import { editorSource } from '../data/meowPlugins';
 import SectionTracker from './SectionTracker.astro';
 import { ui, type Lang } from '../i18n/ui';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -39,9 +40,9 @@ const meow = tool.slug === 'meowstarmap';
 const zh = lang === 'zh';
 const sections = [
   { id: 'overview', title: meow ? (zh ? '照片入库与整理' : 'Photo workflow') : t.tools.overview },
-  { id: 'features', title: meow ? (zh ? '主题与玻璃材质' : 'Themes and glass') : t.tools.features },
+  { id: 'features', title: meow ? (zh ? '外观与交互动效' : 'Appearance and motion') : t.tools.features },
   ...(meow ? [{ id: 'plugins', title: zh ? '选装插件' : 'Optional plugins' }] : []),
-  { id: 'quickstart', title: meow ? (zh ? '安装与迁移' : 'Setup and migration') : t.tools.quickStart },
+  { id: 'quickstart', title: meow ? (zh ? '安装、迁移与维护' : 'Setup and migration') : t.tools.quickStart },
   ...(guides.length ? [{ id: 'guides', title: meow ? (zh ? '3.0 技术专题' : 'Inside 3.0') : t.tools.guides }] : []),
   { id: 'changelog', title: t.tools.changelog },
   { id: 'links', title: t.tools.links }
@@ -182,7 +183,14 @@ const outline = badgeVariants({ variant: 'outline' });
                 <li>
                   <a href={localizePath(`/posts/${post.slug}/`, lang)} data-preview-link
                     class="flex min-h-11 items-center justify-between gap-3 py-3 font-medium text-clay motion-link">
-                    <span data-preview-title class="text-balance">{post.title}</span>
+                    <span>
+                      <span data-preview-title class="text-balance">{post.title}</span>
+                      {meow && <span class="guide-topics">
+                        <span><Code2 size={17} aria-hidden="true" />{zh ? '解码器对照' : 'Compare decoders'}</span>
+                        <span><Blocks size={17} aria-hidden="true" />{zh ? '7 种插件插槽' : '7 plugin slots'}</span>
+                        <span><KeyRound size={17} aria-hidden="true" />{zh ? '13 项权限' : '13 permissions'}</span>
+                      </span>}
+                    </span>
                     <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </a>
                 </li>
@@ -192,6 +200,20 @@ const outline = badgeVariants({ variant: 'outline' });
           {section.id === 'changelog' && (
             <ToolChangelog changes={tool.changes} lang={lang}>
               <Fragment slot="comparison">{meow && <PackageLimits lang={lang} />}</Fragment>
+              <Fragment slot="pluginProgress">{meow && (
+                <div class="border-hairline mt-4 mb-3 border-t pt-5" data-plugin-progress>
+                  <h3 class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
+                    {zh ? '影像编辑器 1.4.0 · 开发分支' : 'Image & Video Editor 1.4.0 · dev'}
+                    <time class="text-ink/65 text-sm font-normal" datetime="2026-12-29">{zh ? '2026 年 12 月 29 日' : 'December 29, 2026'}</time>
+                  </h3>
+                  <p class="max-w-prose text-ink/80 leading-relaxed">{zh
+                    ? '开发分支收录了影像编辑器的源码，包含人像修饰、多轨剪辑、字幕和工坊暂存。独立插件包需要支持 200 MB 安装包的客户端，3.0.0 正式版无法安装。'
+                    : 'The dev branch now includes source for retouching, multitrack video, subtitles and draft recovery. The separate plugin needs a host with a 200 MB package limit. Stable 3.0.0 cannot install it.'}</p>
+                  <a class="motion-link inline-flex min-h-11 items-center gap-1 text-sm font-medium text-clay" href={editorSource} target="_blank" rel="noopener noreferrer">
+                    {zh ? '查看编辑器源码' : 'View editor source'}<ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                </div>
+              )}</Fragment>
             </ToolChangelog>
           )}
           {section.id === 'links' && (
@@ -241,4 +263,11 @@ const outline = badgeVariants({ variant: 'outline' });
   [data-meow] section h2 { font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.25; letter-spacing: -.025em; }
   [data-meow] aside nav { padding-block: 1.25rem; }
   [data-meow] aside a { padding-block: .5rem; }
+  [data-meow] #guides a {
+    padding: clamp(1rem, 2.5vw, 1.7rem); background: var(--surface-muted);
+    border-radius: 1.1rem; font-size: 1.14rem; font-weight: 630;
+  }
+  .guide-topics { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .8rem; font-size: .92rem; color: var(--ink-soft); font-weight: 470; }
+  .guide-topics span { display: inline-flex; gap: .4rem; align-items: center; }
+  .guide-topics :global(svg) { color: var(--accent); }
 </style>

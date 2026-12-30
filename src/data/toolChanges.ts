@@ -29,15 +29,15 @@ export const meowChanges: Changelog = [
     version: '3.0.1', status: 'development',
     url: `${meow}/compare/MeowStarMap-3.0.0...15511c3555d920fd0e4ee76f1ef1d63b64fe1ee7`,
     summary: {
-      zh: '源码中的柔和玻璃更明亮，背景模糊减轻。插件 ZIP 包、单个文件和解压总量的上限均提高到 200 MB。尚无正式安装包。',
-      en: 'The Soft finish is brighter and less blurred. The source raises the ZIP, individual file and extracted size limits to 200 MB each. No release installer is available yet.'
+      zh: '12 月 20 日的源码调亮了柔和玻璃，减轻背景模糊，并提高插件容量。此版本尚无公开正式安装包。',
+      en: 'The December 20 source brightens the Soft finish, reduces blur and allows larger plugins. No public release installer is available for this version.'
     },
     progress: {
       asOf: '2026-12-27',
       url: `${meow}/compare/15511c3555d920fd0e4ee76f1ef1d63b64fe1ee7...b5aacc4f280c2716db4bbcfcc6c481edc90083ea`,
       summary: {
-        zh: '启动时在后台检查更新，发现新版本再提示。解码器 1.2.0 新增打卡照、拼图与 DIY 原片识别，支持分享二维码、分享历史、ParamBox 清单和默认脱敏的 v2 参数归档。',
-        en: 'A startup check prompts only when an update is found. Decoder 1.2.0 recognizes check-in, collage and DIY photos, reads QR codes and share history, converts ParamBox manifests and redacts sensitive fields by default in v2 archives.'
+        zh: '主分支在 3.0.1 预览之后加入启动检查，有更新才提示。解码器 1.2.0 新增打卡照、拼图与 DIY 原片识别，支持分享二维码、分享历史、ParamBox 清单和默认脱敏的 v2 参数归档。',
+        en: 'After the 3.0.1 preview, main added a startup check that prompts only when an update is found. Decoder 1.2.0 recognizes check-in, collage and DIY photos, reads QR codes and share history, converts ParamBox manifests and redacts sensitive fields by default in v2 archives.'
       }
     }
   },
@@ -45,8 +45,8 @@ export const meowChanges: Changelog = [
     version: '3.0.0', status: 'stable', date: '2026-12-19',
     url: `${meow}/releases/tag/MeowStarMap-3.0.0`,
     summary: {
-      zh: '照片详情增加拍摄参数卡。内置解码器 1.1.0 可解析搭配码、家园码和配饰，支持参数归档。新增三档玻璃、点触光感和五组动效设置，改进安装向导、图库切换和托盘任务。',
-      en: 'Photo details now show camera settings. Built-in decoder 1.1.0 handles outfit and home codes, accessories and parameter archives. The release adds three glass finishes, touch feedback and five motion groups, and improves installation, gallery transitions and tray tasks.'
+      zh: '启动直达画廊，详情新增拍摄参数卡。内置解码器 1.1.0 支持搭配码、家园码、配饰与参数归档。新增三档玻璃、点触光感和五组动效，统一应用图标，改进安装与卸载向导。插件新增网络探测、直连与身份签名，托盘中也能继续传输。',
+      en: 'Start in the gallery and check camera settings in Details. Decoder 1.1.0 handles outfit and home codes, accessories and archives. The release adds three glass finishes, touch feedback, five motion groups, consistent icons and revised install and uninstall steps. Plugins gain network checks, direct transfers that continue in the tray and identity signing.'
     }
   },
   {

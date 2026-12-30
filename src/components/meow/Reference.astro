@@ -1,6 +1,7 @@
 ---
 import type { Lang } from '../../i18n/ui';
 import { permissions, slots } from '../../data/meowApi';
+import { ArrowDownToLine } from 'lucide-react';
 import Radio from './Radio.astro';
 
 interface Props { lang: Lang; kind: 'slots' | 'permissions' }
@@ -43,7 +44,16 @@ const selections = entries.map(({ id }) =>
     ))}
     <div class="scopes" aria-live="polite">
       {entries.map(item => (
-        <div id={'scope-' + item.id} class="scope"><b>{item.id}</b>{item.scope[lang]}</div>
+          <div id={'scope-' + item.id} class="scope">
+            <b>{item.id}</b>
+            {item.scope[lang]}
+            <div>
+              <a href={'#api-' + item.id}>
+                <ArrowDownToLine size={16} aria-hidden="true" />
+                {zh ? '在明细表中定位' : 'Find in the full table'}
+              </a>
+            </div>
+          </div>
       ))}
     </div>
   </div>
@@ -52,7 +62,7 @@ const selections = entries.map(({ id }) =>
     <table>
       <thead><tr><th>{layout ? (zh ? '插槽' : 'Slot') : (zh ? '权限' : 'Permission')}</th><th>{zh ? '用途' : 'Scope'}</th></tr></thead>
       <tbody>
-        {entries.map(item => <tr><td>{item.id}</td><td>{item.scope[lang]}</td></tr>)}
+        {entries.map(item => <tr id={'api-' + item.id} tabindex="-1"><td>{item.id}</td><td>{item.scope[lang]}</td></tr>)}
       </tbody>
     </table>
   </details>
@@ -90,9 +100,13 @@ const selections = entries.map(({ id }) =>
   .scopes { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1rem; }
   .scope b { display: block; color: var(--accent); font: 600 1rem/1.4 ui-monospace, monospace; margin-bottom: .45rem; }
   .scope { display: none; }
+  .scope a { display: inline-flex; gap: .45rem; align-items: center; min-height: 44px; font-size: .89rem; }
   .ms-reference details { background: none; padding: 0; border: none; }
   .ms-reference summary { display: list-item; font-size: .9rem; padding-block: .65rem; min-height: 44px; }
-  .ms-reference table { width: 100%; table-layout: fixed; }
+  .ms-reference table { display: table; width: 100%; table-layout: fixed; }
+  .ms-reference tr[id] { scroll-margin-block: 7rem; }
+  .ms-reference tr:target { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ms-reference td:first-child { font: 560 .84rem/1.6 var(--font-mono); }
   th:first-child { width: 35%; }
   td { overflow-wrap: anywhere; }
   @media (max-width: 700px) {
