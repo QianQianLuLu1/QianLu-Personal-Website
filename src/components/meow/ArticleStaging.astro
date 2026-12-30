@@ -65,6 +65,24 @@ const cases = [
   .folder:has(img) span, .route { color: var(--accent); }
   .route { display: flex; justify-content: center; }
   .result { text-align: center; margin-top: .9rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-stage-case="failed"] { --direction: -1; }
+    [data-stage-case="duplicate"] { --direction: 0; }
+    .route :global(svg), .folder img {
+      transition: translate var(--duration-base) var(--motion-enter), opacity var(--duration-fast) var(--motion-ui);
+    }
+    @starting-style {
+      .route :global(svg) {
+        opacity: .5;
+        translate: calc(-9px * var(--direction, 1) * var(--motion-distance)) 0;
+      }
+      [data-stage-case="failed"] .folder:first-child img,
+      :is([data-stage-case="move"], [data-stage-case="copy"]) .folder:last-child img {
+        opacity: .6;
+        translate: calc(-6px * var(--direction, 1) * var(--motion-distance)) 0;
+      }
+    }
+  }
   @container (max-width: 425px) {
     .folder, .folder span { font-size: .8rem; }
     .route :global(svg) { width: 1.2rem; }

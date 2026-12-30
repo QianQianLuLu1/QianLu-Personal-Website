@@ -27,8 +27,13 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
   const opener = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<PhotoCategory | 'all'>('all');
   const [filterTrack, setFilterTrack] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const filterBar = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const positions = useRef<MotionPositions>(new Map());
+  const lastFocus = useRef<HTMLElement | null>(null);
+  const broken = useRef(new Set<string>());
+  const failureFrame = useRef<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(() => new Set<string>());
 
@@ -43,16 +48,35 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
     : visible;
   const activeIndex = slides.findIndex(photo => photo.id === activeId);
 
+  function captureGrid() {
+    positions.current.clear();
+    if (grid.current) positions.current = capturePositions(
+      grid.current.querySelectorAll<HTMLElement>('button:not([inert])')
+    );
+  }
+
+  // 缓存失效或慢网可能让多张图同时报错。每帧仅记录一次原布局，批量移除。
+  function markBroken(id: string) {
+    if (broken.current.has(id)) return;
+    broken.current.add(id);
+    if (failureFrame.current !== null) return;
+    failureFrame.current = requestAnimationFrame(() => {
+      failureFrame.current = null;
+      const focused = document.activeElement;
+      lastFocus.current = focused instanceof HTMLElement &&
+        (grid.current?.contains(focused) || filterBar.current?.contains(focused)) ? focused : null;
+      captureGrid();
+      setFailed(new Set(broken.current));
+    });
+  }
+
   function selectFilter(key: typeof selected, button: HTMLButtonElement) {
     if (category === key) return;
-    positions.current.clear();
     if (fullMotion) {
       const active = button.parentElement?.querySelector<HTMLElement>('[aria-pressed="true"]');
       // 只在同一排沿用共享底色。换行时重建，避免从其它选项文字上扫过。
       if (active && active.offsetTop !== button.offsetTop) setFilterTrack(track => track + 1);
-      if (grid.current) positions.current = capturePositions(
-        grid.current.querySelectorAll<HTMLElement>('button:not([inert])')
-      );
+      captureGrid();
     }
     setSelected(key);
   }
@@ -61,10 +85,16 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
   // 外层交给 AnimatePresence 负责进退，内层独立变换，不改变按钮自身的按压和焦点。
   useLayoutEffect(() => {
     const before = positions.current;
-    if (!before.size) return;
     moveRetained(before);
     before.clear();
-  }, [category, fullMotion]);
+    const previous = lastFocus.current;
+    lastFocus.current = null;
+    if (previous && (!previous.isConnected || previous.closest('[inert]')) &&
+        (document.activeElement === previous || document.activeElement === document.body)) {
+      const target = filterBar.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? heading.current;
+      target?.focus({ preventScroll: true });
+    }
+  }, [category, failed, fullMotion]);
 
   // 旋转设备、改变列数后，上次筛选的坐标已失效。
   useEffect(() => {
@@ -73,7 +103,10 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
       grid.current?.querySelectorAll<HTMLElement>('button').forEach(stopPanel);
     };
     window.addEventListener('resize', reset);
-    return () => window.removeEventListener('resize', reset);
+    return () => {
+      window.removeEventListener('resize', reset);
+      if (failureFrame.current !== null) cancelAnimationFrame(failureFrame.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -113,7 +146,7 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
   return (
     <>
       <div className="mt-10 mb-9 text-center sm:mt-12 sm:mb-12">
-        <h1 tabIndex={-1} className="text-ink text-title mb-4 font-semibold">{labels.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-ink text-title mb-4 font-semibold">{labels.title}</h1>
         <p className="text-ink/65 text-lead mx-auto max-w-2xl text-balance">
           {available.length ? <><AnimatedNumber value={available.length} />{' '}{photoCountLead(labels, available.length)}</> : labels.lead}
         </p>
@@ -129,13 +162,13 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
         />
       )}
       {filters.length > 0 && (
-        <div className="mb-8 flex flex-wrap justify-center gap-2 sm:mb-12" role="group" aria-label={labels.filter} data-gallery-filters="">
+        <div ref={filterBar} className="mb-8 flex flex-wrap justify-center gap-2 sm:mb-12" role="group" aria-label={labels.filter} data-gallery-filters="">
           {options.map(([key, count]) => (
             <Button key={key} type="button" size="lg" variant="outline"
               className="gallery-filter isolate gap-2 px-4 sm:px-5" data-category={key}
               aria-pressed={category === key} onClick={event => selectFilter(key, event.currentTarget)}>
               {category === key && <motion.span
-                layoutId={fullMotion ? 'gallery-filter-' + filterTrack : undefined}
+                layoutId={fullMotion && category === selected ? 'gallery-filter-' + filterTrack : undefined}
                 transition={SPRING_INTERACT}
                 aria-hidden="true" className="pointer-events-none absolute -inset-px -z-10 rounded-full bg-clay/15"
               />}
@@ -168,9 +201,7 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
                   opener.current = button;
                   setActiveId(photo.id);
                 }}
-                onError={() => {
-                  setFailed(current => current.has(photo.id) ? current : new Set(current).add(photo.id));
-                }}
+                onError={() => markBroken(photo.id)}
               />
             </motion.div>
           ))}

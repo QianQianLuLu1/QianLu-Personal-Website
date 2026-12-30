@@ -31,10 +31,19 @@
 @supports selector(:has(*)) {
   .post-title a:focus-visible { outline: none; }
 }
-.card-lift:is(:focus-within, :focus-visible) { border-color: var(--accent); }
-.card-lift:is(:focus-visible, :has(.primary-link:focus-visible)) { box-shadow: var(--elev-2); }
+.card-lift:is(:focus-visible, :has(.primary-link:focus-visible)) {
+  border-color: var(--accent);
+  box-shadow: var(--elev-2);
+}
+/* 只有主链接控制整卡。仓库、类别等次要入口保留独立的悬停和焦点。 */
+.card-lift:is([data-slot="card"], [data-project]) :is(h2,h3) {
+  transition: color var(--duration-fast) var(--motion-ui);
+}
+.card-lift:has(.primary-link:is(:focus-visible, :active)) :is(h2,h3),
+.card-lift:focus-visible :is([data-preview-title], .timeline-arrow) { color: var(--accent); }
 
 @media (hover: hover) and (pointer: fine) {
+  .card-lift:has(.primary-link:hover) :is(h2,h3) { color: var(--accent); }
   .card-lift:hover:not(:has(a:not(.primary-link):hover)) {
     border-color: color-mix(in srgb, var(--accent) 32%, transparent);
     box-shadow: var(--elev-2);
@@ -75,8 +84,8 @@
   [data-related-posts] a:is(:active, [data-kb-press]) { scale: .994; transition-duration: var(--duration-press); }
   :is(.press-glow, .sidebar-toggle, a.tag-chip, a.post-pill, .post-meta-category, .about-banner-person,
     .about-social-link, .about-link-btn, .code-copy-btn, .copyright-copy-btn, .site-footer a,
-    .sidebar-link, button.motion-link, .viewer-close, [data-changelog] summary, [aria-label="Breadcrumb"] a,
-    .site-header-bar > a, nav[data-tool-nav] a):is(:active, [data-kb-press="true"]):not(:disabled, [aria-disabled="true"]),
+    .sidebar-link, button.motion-link, .card-lift a.motion-link:not(.primary-link), .viewer-close, [data-changelog] summary, [aria-label="Breadcrumb"] a,
+    .site-header-bar > a, nav[data-tool-nav] a):is(:active, [data-kb-press="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
   .primary-link[data-kb-press] > .press-glow {
     scale: .982;
     translate: 0 calc(1px * var(--motion-distance));
@@ -103,7 +112,7 @@
   background-repeat: no-repeat;
   background-size: 0 1px;
   background-position: 100% calc(50% + .75em);
-  transition: background-size var(--duration-base) var(--motion-enter), color var(--duration-fast),
+  transition: background-size var(--duration-base) var(--motion-enter), color var(--duration-fast) var(--motion-ui),
     translate var(--duration-fast) var(--motion-ui), scale var(--duration-fast) var(--motion-ui);
 }
 :is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a, h2[data-reveal] > a):is(:focus-visible, :active, [data-kb-press]) {
@@ -191,11 +200,15 @@ aside [data-tool-nav] ul { position: relative; }
   translate: 0 calc(var(--section-center) - 50%);
   transition: translate var(--duration-base) var(--motion-enter);
 }
+:is(.toc-list, aside [data-tool-nav] ul)[data-jump]::before { transition: none; }
 
 /* 列表标题、插画和 404 共用一次短入场。详情页的标题留给跨页转场。 */
 @media (prefers-reduced-motion: no-preference) {
   :root[data-intro] main :is(h1.text-title, #about-title) {
     animation: title-arrive var(--duration-travel) var(--motion-enter);
+  }
+  :root[data-intro] main :is(h1.text-title, #about-title) + p {
+    animation: title-arrive var(--duration-travel) var(--motion-enter) var(--duration-step) backwards;
   }
   :root[data-intro] .not-found-code {
     animation: title-arrive var(--duration-image) var(--motion-enter);
@@ -319,9 +332,14 @@ button:not(:disabled) .submit-label > :last-child, button:disabled .submit-label
   border-radius: 50%;
 }
 button:disabled .submit-label > :last-child::before {
-  animation: submitting .8s linear infinite;
+  animation: submitting var(--busy-cycle) linear var(--busy-delay) infinite;
 }
-@keyframes submitting { to { rotate: 360deg; } }
+/* 先显示等待文字。保留图标占位，超过阈值才点亮，不改变按钮宽度。 */
+.submit-label > :last-child::before { opacity: 0; }
+@keyframes submitting {
+  from { opacity: 1; rotate: 0deg; }
+  to { opacity: 1; rotate: 360deg; }
+}
 .form-status { flex: 1 1 12rem; min-height: 1.25rem; }
 .form-status[data-state="ok"] { color: var(--accent); }
 .form-status[data-state="error"] { color: var(--form-error); }

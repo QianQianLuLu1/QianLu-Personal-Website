@@ -61,7 +61,8 @@ export default function Hero({ hero, social, socialTitle, hasPosts }: Props) {
       CSS.supports('animation-range: exit-crossing 0% exit-crossing 100%');
     let visible = true;
     const pause = () => {
-      const blocked = !visible || document.hidden || !!document.querySelector('.site-dialog[open]');
+      // 平板宽度的英文导航也会使用折叠菜单，打开时暂停下方的光斑和漂移。
+      const blocked = !visible || document.hidden || !!document.querySelector('.site-dialog[open], .mobile-menu[open]');
       section.toggleAttribute('data-paused', blocked);
       const trigger = scrollTrigger.current;
       if (!trigger || section.hasAttribute('data-still')) return;
@@ -75,7 +76,7 @@ export default function Hero({ hero, social, socialTitle, hasPosts }: Props) {
     observer?.observe(section);
     // 顶层 dialog 抢走鼠标后，WebKit 不一定向背景分派 pointerleave。
     const modal = new MutationObserver(pause);
-    document.querySelectorAll('.site-dialog').forEach(dialog => modal.observe(dialog, { attributeFilter: ['open'] }));
+    document.querySelectorAll('.site-dialog, .mobile-menu').forEach(panel => modal.observe(panel, { attributeFilter: ['open'] }));
     document.addEventListener('visibilitychange', pause);
     pause();
 
@@ -115,6 +116,7 @@ export default function Hero({ hero, social, socialTitle, hasPosts }: Props) {
       revert?.();
       observer?.disconnect();
       modal.disconnect();
+      section.removeAttribute('data-paused');
       desktop.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', pause);
     };

@@ -240,6 +240,38 @@ const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a
   </div>
 </aside>
 
+{collapsible && (
+  <script is:inline>
+    // pagereveal 可能早于模块执行。先排好卡片和折叠按钮，避免图库快照落在视口外。
+    // 禁用脚本时内容默认展开，模块延迟或失败时按钮仍可切换。
+    (() => {
+      const toggle = document.querySelector('.sidebar-toggle');
+      const main = document.getElementById('home-sidebar-main');
+      const info = document.getElementById('home-sidebar-info');
+      const desktop = matchMedia('(min-width: 64rem)');
+      function layout() {
+        const open = toggle.getAttribute('aria-expanded') === 'true';
+        const anchor = desktop.matches ? info : main;
+        const focused = document.activeElement === toggle;
+        if (toggle.nextElementSibling !== anchor) anchor.before(toggle);
+        if (focused || (!open && !desktop.matches && main.contains(document.activeElement))) {
+          toggle.focus({ preventScroll: true });
+        }
+        main.inert = main.hidden = !open && !desktop.matches;
+        info.inert = info.hidden = !open;
+        toggle.setAttribute('aria-controls', desktop.matches ? info.id : main.id + ' ' + info.id);
+      }
+      layout();
+      desktop.addEventListener('change', layout);
+      toggle.hidden = false;
+      toggle.onclick = () => {
+        toggle.setAttribute('aria-expanded', String(info.hidden));
+        layout();
+      };
+    })();
+  </script>
+)}
+
 <script>
   import { movePanel, stopPanel } from '../lib/panel';
 
@@ -248,16 +280,15 @@ const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a
     const main = document.getElementById('home-sidebar-main')!;
     const info = document.getElementById('home-sidebar-info')!;
     const desktop = window.matchMedia('(min-width: 64rem)');
-    const update = (animate = false) => {
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      for (const panel of [main, info]) {
-        const open = expanded || (panel === main && desktop.matches);
-        if (!animate || (panel === main && desktop.matches)) {
-          stopPanel(panel);
-          panel.hidden = !open;
-          panel.inert = !open;
-          continue;
-        }
+    // 断点切换时内联脚本已同步布局，清掉尚未完成的高度补间。
+    desktop.addEventListener('change', () => {
+      stopPanel(main);
+      stopPanel(info);
+    });
+    toggle.onclick = () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      for (const panel of desktop.matches ? [info] : [main, info]) {
         if (!open && panel.contains(document.activeElement)) toggle.focus({ preventScroll: true });
         panel.hidden = false;
         panel.inert = !open;
@@ -267,18 +298,5 @@ const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a
         });
       }
     };
-    const layout = () => {
-      // 小屏按钮控制整个侧栏，大屏仅控制次要信息。DOM 顺序跟随键盘导航。
-      (desktop.matches ? info : main).before(toggle);
-      toggle.setAttribute('aria-controls', desktop.matches ? info.id : main.id + ' ' + info.id);
-      update();
-    };
-    layout();
-    toggle.hidden = false;
-    desktop.addEventListener('change', layout);
-    toggle.addEventListener('click', () => {
-      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
-      update(true);
-    });
   }
 </script>

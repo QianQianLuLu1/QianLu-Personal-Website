@@ -5,6 +5,7 @@ import { startSsrServer } from '../lib/ssr-server.mjs'
 import { galleryFixture } from './gallery.mjs'
 import { meowTests } from './meow.mjs'
 import { continuityTests } from './continuity.mjs'
+import { mediaContinuityTests } from './media-continuity.mjs'
 import { navigationTests } from './navigation.mjs'
 import { feedbackTests } from './feedback.mjs'
 
@@ -62,7 +63,8 @@ for (const engine of engines) {
 
     meowTests(visit)
     continuityTests(visit, () => gallery.baseUrl, engine.name())
-    navigationTests(visit, engine.name())
+    mediaContinuityTests(visit, () => gallery.baseUrl, engine.name())
+    navigationTests(visit, engine.name(), () => gallery.baseUrl)
     feedbackTests(visit, engine.name())
 
     test('搜索结果存在时，键盘仍能关闭、立即重开并正确还原焦点与滚动', async t => {

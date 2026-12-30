@@ -10,11 +10,13 @@
     }
     const sections = [...entries.values()];
     const progressBar = document.querySelector('[data-reading-progress] > span');
+    const content = document.querySelector('main article .prose, [data-tool-detail]');
     const backToTop = document.querySelector('[data-back-to-top]');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const BACK_TO_TOP_OFFSET = 420;
     let active;
     let previousProgress;
+    let readingEnd = 0;
     let viewportHeight = 0;
     let ticking = false;
     let measure = true;
@@ -34,6 +36,10 @@
       const remeasured = measure;
       if (measure) {
         for (const section of sections) section.top = section.heading.getBoundingClientRect().top + y;
+        // 以正文末行进入视口为读完。评论、推荐和页脚高度与阅读进度无关。
+        if (progressBar && content) {
+          readingEnd = Math.round(content.getBoundingClientRect().bottom + y - window.innerHeight);
+        }
         measure = false;
       }
       let current = sections[0];
@@ -71,12 +77,16 @@
               });
             }
           }
+          const previous = parseFloat(rail.style.getPropertyValue('--section-center'));
+          // 跳过多章时指示条直接跟上当前项，避免在目录滚动时扫过无关标题。
+          rail.toggleAttribute('data-jump', resized || !Number.isFinite(previous) || Math.abs(center - previous) > height / 2);
           rail.style.setProperty('--section-center', center + 'px');
           rail.toggleAttribute('data-tracked', true);
         }
       }
       if (progressBar) {
-        const progress = max > 0 ? Math.max(0, Math.min(1, y / max)) : 0;
+        const end = content ? readingEnd : max;
+        const progress = end > 0 ? Math.max(0, Math.min(1, y / end)) : 1;
         const value = progress.toFixed(4);
         if (value !== previousProgress) {
           progressBar.style.transform = 'scaleX(' + value + ')';
@@ -113,7 +123,6 @@
     if ('ResizeObserver' in window) {
       const observer = new ResizeObserver(measureSections);
       observer.observe(document.body);
-      const content = document.querySelector('.prose, [data-tool-detail]');
       if (content) observer.observe(content);
     } else {
       document.addEventListener('load', measureSections, true);

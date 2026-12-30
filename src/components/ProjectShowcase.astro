@@ -49,11 +49,11 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
                 <a class="primary-link after:absolute after:inset-0" href={href} aria-label={`${t.tools.viewDetail} · ${name}`}>
                   {t.tools.viewDetail} <ArrowRight size={16} aria-hidden="true" />
                 </a>
-                <a href={tool.repoUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.home.source} · ${name} · GitHub`}>
+                <a class="motion-link" href={tool.repoUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.home.source} · ${name} · GitHub`}>
                   <SocialIcon id="github" class="size-4" /> {t.home.source}
                 </a>
                 {tool.website && (
-                  <a href={tool.website} target="_blank" rel="noopener noreferrer">
+                  <a class="motion-link" href={tool.website} target="_blank" rel="noopener noreferrer">
                     {project.name} <ArrowUpRight size={16} aria-hidden="true" />
                   </a>
                 )}
@@ -83,6 +83,9 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
   .project-image {
     position: relative;
     overflow: hidden;
+    /* 共享快照单独取封面，不含卡片外框的裁切。 */
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
     background: var(--surface-muted);
     aspect-ratio: 16 / 9;
   }
@@ -112,7 +115,11 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
   .project-actions .primary-link, .project-actions a:not(.primary-link):hover { color: var(--accent); }
   @media (min-width: 36rem) {
     article:not([data-project="meowstarmap"]) { grid-template-columns: 43% minmax(0, 1fr); }
-    article:not([data-project="meowstarmap"]) .project-image { aspect-ratio: auto; }
+    article:not([data-project="meowstarmap"]) .project-image {
+      aspect-ratio: auto;
+      border-start-end-radius: 0;
+      border-end-start-radius: inherit;
+    }
     [data-project="flashgaze"] .project-image { background: #0d111c; }
     [data-project="flashgaze"] img { object-fit: contain; }
     [data-project="nikki-doctor"] .project-image {

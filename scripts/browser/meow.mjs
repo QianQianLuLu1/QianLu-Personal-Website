@@ -5,6 +5,94 @@ export function meowTests(visit) {
   const pick = async (page, name, value) =>
     page.locator('label:has(input[name="ms-' + name + '"][value="' + value + '"])').click()
 
+  test('瞬选灵眸选框先跟随键盘，慢图只在当前选中且解码完成后接替头像', async t => {
+    const gate = Promise.withResolvers()
+    t.after(gate.resolve)
+    const page = await visit(t, '/en/tools/flashgaze/', { viewport: { width: 390, height: 844 } }, p =>
+      p.route(/\/meowstarmap\/sample-02(-160|-320)?\.webp/, async route => {
+        await gate.promise
+        await route.continue()
+      }), 'domcontentloaded')
+    const preview = page.locator('#avatar-preview[data-enhanced]')
+    await preview.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelector('#avatar-preview [data-frame="01"] img').naturalWidth > 0)
+    await preview.locator('[data-frame="01"] img').evaluate(img => img.decode())
+    const selected = preview.locator('[aria-hidden="false"][data-frame]')
+    const input = page.locator('[name="avatar-frame"]:checked')
+    await input.focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await input.inputValue(), '02')
+    assert.equal(await preview.getAttribute('aria-busy'), 'true')
+    assert.equal(await selected.getAttribute('data-frame'), '01')
+    await page.keyboard.press('ArrowLeft')
+    gate.resolve()
+    await page.waitForFunction(() => document.querySelector('#avatar-preview [data-frame="02"] img').naturalWidth > 0)
+    await preview.locator('[data-frame="02"] img').evaluate(img => img.decode())
+    assert.equal(await selected.getAttribute('data-frame'), '01')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.keyboard.press('ArrowRight')
+    await preview.locator('[data-frame="02"][aria-hidden="false"]').waitFor()
+    assert.equal(await preview.getAttribute('aria-busy'), null)
+    assert.equal(await preview.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+    assert.ok(await input.evaluate(el => document.activeElement === el))
+  })
+
+  test('暖暖诊所悬停、触摸和键盘读取同一秒的三组原始样本', async t => {
+    const page = await visit(t, '/tools/nikki-doctor/', { viewport: { width: 1280, height: 800 }, hasTouch: true })
+    const report = page.locator('[data-project-flow="nikki-doctor"]')
+    const slider = report.getByRole('slider', { name: '采样时间' })
+    const read = () => report.locator('.reading').allTextContents()
+    const cursor = report.locator('.cursor')
+    await slider.waitFor()
+    assert.equal(await slider.inputValue(), '18')
+    assert.deepEqual(await read(), ['139 ms', '2.5 %', '60 FPS'])
+    await slider.press('ArrowLeft')
+    assert.equal(await slider.inputValue(), '16')
+    assert.deepEqual(await read(), ['40 ms', '1 %', '58 FPS'])
+    await cursor.scrollIntoViewIfNeeded()
+    const { width } = await cursor.boundingBox()
+    await cursor.hover({ position: { x: width * 2 / 3, y: 20 } })
+    assert.deepEqual(await read(), ['144 ms', '4 %', '59 FPS'])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await cursor.tap({ position: { x: 1, y: 20 } })
+    assert.equal(await slider.inputValue(), '0')
+    assert.deepEqual(await read(), ['36 ms', '0 %', '60 FPS'])
+    await slider.press('End')
+    assert.match(await slider.getAttribute('aria-valuetext'), /^30 s.*142 ms.*0 %.*60 FPS$/)
+    assert.ok(await report.evaluate(el => !el.querySelector('.plots').getAnimations({ subtree: true }).length &&
+      document.documentElement.scrollWidth <= innerWidth))
+  })
+
+  test('喵星图切换更新示例时关闭外层或改变布局会收尾，重开保留选择', async t => {
+    const page = await visit(t, '/tools/meowstarmap/', { viewport: { width: 390, height: 844 } })
+    const group = page.locator('[data-maintenance="updates"]')
+    await group.locator('summary').click()
+    await group.locator('[name="ms-update-stage"]:checked').waitFor()
+    const closed = await group.evaluate(async details => {
+      await Promise.allSettled(details.getAnimations({ subtree: true }).map(a => a.finished))
+      const choice = details.querySelector('[name="ms-update-stage"][value="fail"]')
+      choice.click()
+      const result = document.getElementById(choice.getAttribute('aria-controls'))
+      const animation = result.getAnimations()[0]
+      animation.pause()
+      const closed = new Promise(resolve => details.addEventListener('toggle', resolve, { once: true }))
+      details.open = false
+      await closed
+      return [animation.playState, choice.checked]
+    })
+    assert.deepEqual(closed, ['idle', true])
+    await group.locator('summary').click()
+    await group.locator('#ms-update-stage-fail').waitFor()
+    await group.evaluate(root => {
+      root.querySelector('[name="ms-update-stage"][value="check"]').click()
+      root.querySelector('#ms-update-stage-check').getAnimations()[0].pause()
+    })
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await page.waitForFunction(() => !document.getElementById('ms-update-stage-check').getAnimations().length)
+    assert.equal(await group.locator('label:has(.ms-selection) input').inputValue(), 'check')
+  })
+
   test('喵星图参数和样片连续改选时只更新内层选择，减少动效立即收尾', async t => {
     const page = await visit(t, '/tools/meowstarmap/', { viewport: { width: 390, height: 844 } })
     const settings = page.locator('[data-ms-selector="line"]')

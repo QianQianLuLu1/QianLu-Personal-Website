@@ -4,7 +4,7 @@ import { keepPreview } from '../portfolio/lib/photo-motion';
 
 // 同一处只保留一张已显示的画面。连续改选时可把仍在等待的画布直接移到下一格。
 function imageHandoff() {
-  let pending: { canvas: HTMLCanvasElement; events: AbortController } | undefined;
+  let pending: { canvas: HTMLCanvasElement; events: AbortController; waiting: boolean } | undefined;
   const clear = () => {
     if (!pending) return;
     pending.events.abort();
@@ -13,7 +13,8 @@ function imageHandoff() {
     pending = undefined;
   };
   const swap = (from: HTMLElement | null, to: HTMLElement) => {
-    const fallback = pending?.canvas;
+    // 下一张可能已触发 load 但尚未完成解码。此时只有画布上的像素是真正显示过的。
+    const held = pending;
     clear();
     // 只选本组的主图，跳过内嵌折叠项和插件示例里的其他截图。
     const selector = ':scope > [data-screenshot], :scope > .ms-split > [data-screenshot], ' +
@@ -22,15 +23,16 @@ function imageHandoff() {
     const layer = to.querySelector<HTMLElement>(selector);
     const image = layer?.querySelector('img');
     if (!image || !layer || !source) return false;
-    const canvas = keepPreview(layer, source) ?? fallback;
+    const canvas = held?.waiting ? held.canvas : keepPreview(layer, source) ?? held?.canvas;
     if (!canvas) return false;
-    if (canvas === fallback) layer.append(canvas);
+    if (canvas === held?.canvas) layer.append(canvas);
     else if (source.classList.contains('portrait')) canvas.dataset.portrait = '';
     const events = new AbortController();
-    pending = { canvas, events };
+    pending = { canvas, events, waiting: true };
     const reveal = async () => {
       try { await image.decode(); } catch { /* 已加载的图像仍可由浏览器绘制 */ }
-      if (events.signal.aborted) return;
+      if (events.signal.aborted || !pending) return;
+      pending.waiting = false;
       playFrames(canvas, [{ opacity: 1 }, { opacity: 0 }], duration.base, 'ui', clear);
     };
     // 刚解除隐藏的懒加载图片可能还未选择 srcset，此时直接 decode() 会失败。
@@ -60,7 +62,7 @@ function panelFor(input: HTMLInputElement) {
   return id ? document.getElementById(id) : null;
 }
 
-const controls = new Map<HTMLElement, { reset: () => void; restore: () => void }>();
+const controls = new Map<HTMLElement, { reset: () => void; restore: () => void; settle: () => void }>();
 function resetNested(panel: HTMLElement | null) {
   if (!panel) return;
   for (const group of panel.querySelectorAll<HTMLElement>(groups)) controls.get(group)?.reset();
@@ -91,18 +93,21 @@ for (const group of document.querySelectorAll<HTMLElement>(groups)) {
   }
   const preview = imageHandoff();
   let entering: HTMLElement | null = null;
-  const reset = () => {
-    preview.clear();
+  const settle = () => {
     if (marker) stopPanel(marker);
     if (output) stopPanel(output);
     if (entering) stopPanel(entering);
     entering = null;
   };
+  const reset = () => {
+    preview.clear();
+    settle();
+  };
   const restore = () => {
     active = checked() ?? active;
     if (marker && !marker.parentElement?.contains(active)) active.closest('label')!.append(marker);
   };
-  controls.set(group, { reset, restore });
+  controls.set(group, { reset, restore, settle });
   group.addEventListener('change', event => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.closest(groups) !== group) return;
@@ -129,7 +134,9 @@ for (const group of document.querySelectorAll<HTMLElement>(groups)) {
     const selected = panelFor(active) ?? (example ? output.querySelector<HTMLElement>('.' + active.value) : null);
     if (!selected || instant) return;
     const handoff = preview.swap(panelFor(previous), selected);
-    entering = handoff ? selected.querySelector<HTMLElement>(':scope > .ms-split > div, :scope > p, :scope[data-place] > span') : selected;
+    entering = handoff
+      ? selected.querySelector<HTMLElement>(':scope > .ms-split > div, :scope > p, :scope[data-place] > span')
+      : selected.querySelector<HTMLElement>(':scope > [data-stage-case] > .result') ?? selected;
     if (!entering) return;
     const oldLabel = previous.closest('label')!;
     const sameRow = Math.abs(label.offsetTop - oldLabel.offsetTop) <= 4;
@@ -145,7 +152,9 @@ for (const group of document.querySelectorAll<HTMLElement>(groups)) {
 // 关闭插件、隐藏外层或离开页面时，移除尚未解码的临时像素和未完成的面板动画。
 document.addEventListener('toggle', event => {
   const element = event.target;
-  if (element instanceof HTMLDetailsElement && !element.open && element.matches('[data-plugin]')) resetNested(element);
+  if (element instanceof HTMLDetailsElement && !element.open) resetNested(element);
 }, true);
+// 尺寸变化后不再沿旧坐标移动，但慢图解码前仍保留已显示的画面。
+window.addEventListener('resize', () => { for (const entry of controls.values()) entry.settle(); });
 window.addEventListener('pagehide', () => { for (const entry of controls.values()) entry.reset(); });
 window.addEventListener('pageshow', () => { for (const entry of controls.values()) entry.restore(); });

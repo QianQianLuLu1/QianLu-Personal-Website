@@ -8,7 +8,7 @@ import { shootingRows, type GalleryLabels } from '../../lib/photos';
 import { Button } from './ui/button';
 import { useMotionTier } from './hooks/use-motion-tier';
 import { keepPreview, movePhoto, stopPhotoMotion } from './lib/photo-motion';
-import PhotoSlide, { type SlideMove } from './PhotoSlide';
+import PhotoSlide, { usePhotoSwipe, type SlideMove } from './PhotoSlide';
 
 interface Props {
   photo: Photo;
@@ -61,7 +61,7 @@ export default function PhotoViewer({ photo, index, count, lang, labels: t, open
       dialog.close();
       dialog.removeAttribute('aria-describedby');
       dialog.removeAttribute('data-closing');
-      const target = opener?.isConnected ? opener : document.querySelector<HTMLElement>('.gallery-page h1');
+      const target = opener?.isConnected && !opener.inert ? opener : document.querySelector<HTMLElement>('.gallery-page h1');
       target?.focus({ preventScroll: true });
     };
   }, []);
@@ -93,6 +93,8 @@ export default function PhotoViewer({ photo, index, count, lang, labels: t, open
     onStep(delta);
   }
 
+  const swipe = usePhotoSwipe(fullMotion, count > 1 ? step : undefined);
+
   const show = useCallback((frame: Photo) => {
     if (!closing.current) setDisplayed(frame);
   }, []);
@@ -122,15 +124,18 @@ export default function PhotoViewer({ photo, index, count, lang, labels: t, open
         </button>
       </header>
       <div className="viewer-image rounded-card bg-ink/5 overflow-hidden" aria-busy={!displayed || waiting}>
-        <AnimatePresence initial={false} custom={move}>
-          {frames.map(frame => (
-            <PhotoSlide key={frame.id} photo={frame} move={move}
-              alt={t.alt.replace('{title}', frame.title)} error={t.loadFailed}
-              previewRef={!displayed && frame.id === visible.id ? preview : undefined}
-              current={frame.id === photo.id} visible={frame.id === visible.id} onReady={show}
-              motionEnabled={fullMotion} onStep={count > 1 ? step : undefined} />
-          ))}
-        </AnimatePresence>
+        <div className="absolute inset-0" {...swipe.handlers}>
+          <AnimatePresence initial={false} custom={move}>
+            {frames.map(frame => (
+              <PhotoSlide key={frame.id} photo={frame} move={move} drag={swipe.drag}
+                alt={t.alt.replace('{title}', frame.title)} error={t.loadFailed}
+                previewNotice={lang === 'zh' ? '大图加载失败，已保留预览。' : 'Full image unavailable. Showing the preview.'}
+                previewRef={!displayed && frame.id === visible.id ? preview : undefined}
+                current={frame.id === photo.id} visible={frame.id === visible.id} onReady={show}
+                motionEnabled={fullMotion} />
+            ))}
+          </AnimatePresence>
+        </div>
         {rows.length > 0 && (
           <div id="photo-details" tabIndex={0} role="region" aria-label={t.shootingTitle}
             inert={!detailsOpen} aria-hidden={!detailsOpen} className="viewer-details rounded-card">

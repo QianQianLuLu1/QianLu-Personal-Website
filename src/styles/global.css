@@ -131,10 +131,23 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
 .site-header[data-scrolled="true"] {
   background-color: color-mix(in oklab, var(--surface) 88%, transparent);
   box-shadow: var(--elev-1);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   translate: 0 calc(-8px * var(--motion-distance));
 }
+/* 玻璃层独立淡入，模糊半径保持不变，菜单可以一直采样页面背景。 */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: opacity var(--duration-base) var(--motion-ui), visibility var(--duration-base);
+}
+.site-header[data-scrolled="true"]::before { visibility: visible; opacity: 1; }
+.site-header[data-restoring], .site-header[data-restoring]::before,
+.site-header[data-restoring] .site-header-bar { transition: none; }
 .site-header-bar {
   transition: translate var(--duration-base) var(--motion-enter);
 }
@@ -167,7 +180,8 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
     pointer-events: none;
     translate: var(--nav-offset, 0px) 0;
     scale: var(--nav-scale, 1) 1;
-    transition: translate var(--duration-base) var(--motion-enter), scale var(--duration-base) var(--motion-ui);
+    transition: translate var(--nav-duration, var(--duration-base)) var(--motion-enter),
+      scale var(--nav-duration, var(--duration-base)) var(--motion-ui);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -186,6 +200,14 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
 }
 .mobile-menu nav a[aria-current="page"] { background-color: var(--accent-soft); }
 .mobile-menu summary::-webkit-details-marker { display: none; }
+.mobile-menu summary[aria-expanded="true"] svg {
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--motion-enter);
+}
+.mobile-menu summary[aria-expanded="false"] svg {
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--motion-swap);
+}
 #theme-toggle svg, .mobile-menu summary svg {
   position: absolute;
   transition: opacity var(--duration-fast) var(--motion-ui), transform var(--duration-base) var(--motion-enter);
@@ -244,15 +266,11 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
     62% { opacity: .24; scale: 1; }
     to { opacity: 0; scale: 1; }
   }
+  /* 标识和主标题一起就位，说明按语义成组。箭头的位移留给用户操作。 */
   .hero-content > .hero-badge { --order: 1; }
   .hero-content > p { --order: 2; }
-  .hero-content > p + p { --order: 3; }
-  .hero-content > .hero-actions { --order: 4; }
-  .hero-content > nav { --order: 5; }
-  :root[data-intro] .hero-actions > a:last-child:not(:first-child) > svg {
-    animation: cue-next var(--duration-image) var(--motion-swap) var(--duration-travel);
-  }
-  @keyframes cue-next { 50% { translate: calc(3px * var(--motion-distance)) 0; } }
+  .hero-content > .hero-actions { --order: 3; }
+  .hero-content > nav { --order: 4; }
   :root[data-intro] .hero-backdrop > :has(> .float-ring) {
     animation: hero-frame var(--duration-slow) var(--motion-enter) var(--duration-step) backwards;
   }
@@ -260,11 +278,11 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
     from { opacity: .42; transform: scale(1.055) rotate(-2deg); }
   }
   @keyframes hero-focus {
-    from { opacity: .72; transform: translateY(calc(6px * var(--motion-distance))) scale(1.022); }
+    from { opacity: .78; transform: translateY(calc(6px * var(--motion-distance))) scale(1.016); }
     to { opacity: 1; transform: none; }
   }
   @keyframes hero-settle {
-    from { opacity: .58; transform: translateY(calc(10px * var(--motion-distance))); }
+    from { opacity: .68; transform: translateY(calc(8px * var(--motion-distance))); }
     to { opacity: 1; transform: none; }
   }
   :root[data-intro] .hero-stage > a svg {
@@ -419,11 +437,30 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
 .viewer-layer[data-upgrade] { transition: opacity var(--duration-base) var(--motion-ui); }
 .viewer-preview:not(:empty) ~ .viewer-placeholder { display: none; }
 .viewer-layer[data-ready="false"] { opacity: 0; }
+.viewer-preview-notice {
+  position: absolute;
+  top: .75rem;
+  inset-inline: .75rem;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  padding: .45rem .8rem;
+  border-radius: .8rem;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  color: var(--ink);
+  box-shadow: var(--elev-2);
+  font-size: .8125rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewer-preview-notice { animation: show-status var(--duration-fast) var(--motion-enter); }
+}
 .viewer-placeholder {
   position: absolute;
   inset: 0;
   background: var(--accent-soft);
-  animation: preview-wait 1.3s ease-in-out .18s infinite alternate both;
+  animation: preview-wait 1.3s ease-in-out var(--busy-delay) infinite alternate both;
 }
 @keyframes preview-wait { from { opacity: 0; } to { opacity: .65; } }
 .viewer-image[aria-busy="true"]::after {
@@ -434,7 +471,7 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   border-radius: 1rem;
   background: var(--accent);
   pointer-events: none;
-  animation: preview-wait .75s var(--motion-ui) .18s infinite alternate both;
+  animation: preview-wait var(--busy-cycle) var(--motion-ui) var(--busy-delay) infinite alternate both;
 }
 .viewer-details {
   position: absolute;
@@ -534,7 +571,7 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .about-person-card:target [data-person-avatar] {
+  .about-person-card[data-arrived] [data-person-avatar] {
     animation: portrait-settle var(--duration-image) var(--motion-enter);
   }
   @keyframes portrait-settle { from { scale: .96; opacity: .78; } }
@@ -616,9 +653,25 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   transition: background-color var(--duration-fast), box-shadow var(--duration-base);
 }
 
-.timeline-item:has(.timeline-card:is(:hover, :focus-visible)) .timeline-node {
+.timeline-item:has(.timeline-card:is(:active, :focus-visible, [data-kb-press])) .timeline-node {
   background: var(--accent);
   box-shadow: 0 0 0 5px var(--accent-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .timeline-item:has(.timeline-card:hover) .timeline-node {
+    background: var(--accent);
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .timeline-node {
+    transition: background-color var(--duration-fast) var(--motion-ui),
+      box-shadow var(--duration-base) var(--motion-enter), scale var(--duration-base) var(--motion-enter);
+  }
+  .timeline-item:has(.timeline-card:is(:active, [data-kb-press])) .timeline-node {
+    scale: .8;
+    transition-duration: var(--duration-press);
+  }
 }
 
 .timeline-card {
@@ -1055,7 +1108,8 @@ button[aria-busy] .copy-icons::after {
   border: 1.5px solid;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: submitting .8s linear infinite;
+  opacity: 0;
+  animation: submitting var(--busy-cycle) linear var(--busy-delay) infinite;
 }
 @media (prefers-reduced-motion: no-preference) {
   :is(.copyright-copy-btn, .code-copy-btn)[data-copied] > span:last-child {
@@ -1321,14 +1375,41 @@ button[aria-busy] .copy-icons::after {
   color: var(--on-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .prose :is(h2,h3):target::after {
+  .prose :is(h2,h3)[data-arrived]::after {
     transform-origin: left;
-    animation: mark-heading var(--duration-slow) var(--motion-enter) var(--duration-base) backwards;
+    animation: mark-heading var(--duration-slow) var(--motion-enter);
   }
   @keyframes mark-heading {
-    from { scale: .45 1; }
-    55% { scale: 1.4 1; }
+    from { scale: .55 1; }
+    48% { scale: 1.25 1; }
     to { scale: 1; }
+  }
+  [data-reveal][data-arrived] { position: relative; }
+  [data-reveal][data-arrived]::after {
+    content: "";
+    position: absolute;
+    inset: auto auto -.17em 0;
+    width: 1.35em;
+    height: 3px;
+    pointer-events: none;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--vitality-2));
+    opacity: 0;
+    transform-origin: left;
+    animation: focus-heading var(--duration-slow) var(--motion-ui);
+  }
+  :is(#gallery, #journey, #about) [data-reveal][data-arrived]::after {
+    left: 50%;
+    translate: -50% 0;
+    transform-origin: center;
+  }
+  @keyframes focus-heading {
+    from { opacity: 0; scale: .25 1; }
+    32%, 60% { opacity: 1; scale: 1 1; }
+    to { opacity: 0; scale: 1 1; }
+  }
+  [data-tool-detail] h2[data-arrived] > span:first-child {
+    animation: portrait-settle var(--duration-travel) var(--motion-enter);
   }
   [data-tool-detail] section > h2 > span:first-child {
     transition: background-color var(--duration-base), color var(--duration-base);

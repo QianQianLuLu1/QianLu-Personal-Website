@@ -3,6 +3,9 @@ export const duration = {
   step: 44, press: 90, exit: 150, fast: 170, base: 240, travel: 340, image: 480, slow: 600,
 } as const;
 
+// 等待阈值是实际耗时，触屏也不提前闪现加载指示。
+const busy = { delay: 150, cycle: 800 } as const;
+
 const compact = '(max-width: 767.98px), (pointer: coarse)';
 const compactTime = (ms: number) => Math.round(ms * .82);
 const compactDistance = .65;
@@ -44,7 +47,8 @@ function times(compact = false) {
   ).join(';');
 }
 
-export const motionStyles = ':root{--motion-distance:1;' + times() + ';' +
+export const motionStyles = ':root{--motion-distance:1;--busy-delay:' + busy.delay +
+  'ms;--busy-cycle:' + busy.cycle + 'ms;' + times() + ';' +
   Object.keys(curve).map(name => '--motion-' + name + ':' + easing(name as keyof typeof curve)).join(';') +
   '}@media ' + compact + '{:root{--motion-distance:' + compactDistance + ';' + times(true) + '}}';
 

@@ -33,28 +33,82 @@ const frames = [
       <ArrowRight className="w-full max-w-7 self-center justify-self-center text-accent" aria-hidden="true" />
       <div class="preview" id="avatar-preview" aria-live="polite">
         {frames.map(({ sample, label }) => (
-          <span class="absolute inset-0">
+          <span class="still absolute inset-0" data-frame={sample}>
             <PluginPhoto sample={sample} />
             <span class="sr-only">{zh ? '头像预览' : 'Avatar preview'} · {label}</span>
           </span>
         ))}
+        <span class="failure" hidden>{zh ? '样片加载失败，请切换样片。' : 'Frame unavailable. Try the other shot.'}</span>
         <span class="crop" aria-hidden="true"><Crop size={14} />1∶1</span>
       </div>
     </div>
   </fieldset>
 </div>
 
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-project-flow="flashgaze"]')) {
+    const preview = root.querySelector<HTMLElement>('#avatar-preview')!;
+    const stills = [...preview.querySelectorAll<HTMLElement>('[data-frame]')];
+    const failure = preview.querySelector<HTMLElement>('.failure')!;
+    const selected = () => root.querySelector<HTMLInputElement>('input:checked')!.value;
+    let version = 0;
+    // 两张原生图片直接叠放。只改变上层透明度，来回改选能从当前混合比例接续。
+    async function update(event?: Event) {
+      const request = ++version;
+      const frame = stills.find(item => item.dataset.frame === selected())!;
+      const image = frame.querySelector('img')!;
+      if (event?.type === 'change' && !image.complete) image.loading = 'eager';
+      preview.setAttribute('aria-busy', 'true');
+      try {
+        await image.decode();
+      } catch {
+        // 响应式图片在重新选择 srcset 后会中断旧解码，交给新候选的 load/error 收尾。
+        if (!image.complete) return;
+      }
+      if (request !== version) return;
+      failure.hidden = image.naturalWidth > 0;
+      if (failure.hidden) {
+        for (const item of stills) item.ariaHidden = String(item !== frame);
+      }
+      preview.removeAttribute('aria-busy');
+    }
+    for (const item of stills) {
+      item.ariaHidden = String(item.dataset.frame !== selected());
+      const sync = () => { if (item.dataset.frame === selected()) void update(); };
+      const image = item.querySelector('img')!;
+      image.addEventListener('error', sync);
+      image.addEventListener('load', sync);
+    }
+    root.addEventListener('change', update);
+    preview.dataset.enhanced = '';
+    window.addEventListener('pageshow', update);
+  }
+</script>
+
 <style>
   .frames {
+    --gap: clamp(.42rem, 1.2vw, 1rem);
+    --radius: clamp(.55rem, 1vw, .9rem);
     display: grid;
+    position: relative;
     grid-template-columns: 1fr 1fr minmax(1rem, .25fr) 1.55fr;
-    gap: clamp(.42rem, 1.2vw, 1rem);
+    gap: var(--gap);
   }
+  .frames::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    grid-area: 1 / 1 / 2 / 2;
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+    pointer-events: none;
+  }
+  .frames:has(label:nth-child(2) :checked)::after { translate: calc(100% + var(--gap)) 0; }
   .frame, .preview {
     position: relative;
     overflow: hidden;
     min-width: 0;
-    border-radius: clamp(.55rem, 1vw, .9rem);
+    border-radius: var(--radius);
     background: var(--line);
   }
   .frame { cursor: pointer; }
@@ -67,7 +121,6 @@ const frames = [
     cursor: inherit;
     scroll-margin-block: 6rem 1rem;
   }
-  .frame:has(:checked) { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
   .frame:has(:focus-visible) { outline: 2px dashed var(--ink); outline-offset: 5px; }
   .frame-id, .crop {
     display: flex;
@@ -85,10 +138,29 @@ const frames = [
     pointer-events: none;
   }
   .preview { aspect-ratio: 1; }
-  .frame:not(:has(:checked)) .frame-id :global(svg),
-  .frames:has(label:first-child :checked) .preview > :nth-child(2),
-  .frames:has(label:nth-child(2) :checked) .preview > :first-child { display: none; }
-  @media (hover: hover) {
-    .frame:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .failure:not([hidden]) {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: .5rem;
+    color: var(--ink); background: var(--surface); font-size: .8rem; text-align: center;
+  }
+  .failure:not([hidden]) + .crop { display: none; }
+  .frames:has(label:first-child :checked) .preview:not([data-enhanced]) > :nth-child(2),
+  .frames:has(label:nth-child(2) :checked) .preview:not([data-enhanced]) > :first-child { display: none; }
+  .still[aria-hidden="true"] { visibility: hidden; }
+  .still:nth-child(2)[aria-hidden="true"], .frame:not(:has(:checked)) .frame-id :global(svg) { opacity: 0; }
+  .frame:not(:has(:checked)) .frame-id { clip-path: inset(0 1.25rem 0 0 round 2rem); }
+  @media (hover: hover) and (pointer: fine) {
+    .frame:not(:has(:checked, :focus-visible)):hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .still { transition: opacity var(--duration-base) var(--motion-ui), visibility var(--duration-base); }
+    .frames::after { transition: translate var(--duration-base) var(--motion-enter); }
+    .frame { transition: scale var(--duration-fast) var(--motion-ui); }
+    .frame-id { clip-path: inset(0 round 2rem); transition: clip-path var(--duration-fast) var(--motion-ui); }
+    .frame:has(input:active) { scale: .985; transition-duration: var(--duration-press); }
+    .frame-id :global(svg) { transition: scale var(--duration-base) var(--motion-enter), opacity var(--duration-fast) var(--motion-ui); }
+    .frame:not(:has(:checked)) .frame-id :global(svg) { scale: .65; }
+  }
+  @media (forced-colors: active) {
+    .frame:has(:checked) { outline: 2px solid Highlight; outline-offset: -3px; }
   }
 </style>

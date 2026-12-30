@@ -122,15 +122,28 @@ const linkClass = [
           header.setAttribute('data-scrolled', next ? 'true' : 'false');
         }
       };
-      update();
+      var restore = function () {
+        header.dataset.restoring = '';
+        update();
+        requestAnimationFrame(function () {
+          update();
+          requestAnimationFrame(function () { delete header.dataset.restoring; });
+        });
+      };
+      if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') restore();
+      else update();
       window.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('pageshow', update);
+      window.addEventListener('pageshow', function (event) {
+        if (event.persisted) restore();
+        else update();
+      });
     }
   })();
 </script>
 
 <script>
   import { movePanel, stopPanel } from '../lib/panel';
+  import { duration, motionMs, travelTime } from './portfolio/lib/motion';
 
   // 移动的是装饰线，aria-current 和当前链接的颜色始终代表真实页面。
   const nav = document.querySelector<HTMLElement>('.site-nav');
@@ -141,13 +154,20 @@ const linkClass = [
     const reset = () => {
       marker.style.removeProperty('--nav-offset');
       marker.style.removeProperty('--nav-scale');
+      marker.style.removeProperty('--nav-duration');
     };
     const pointTo = (target: EventTarget | null) => {
-      const link = target instanceof Element ? target.closest('a') : null;
-      if (!link || link === current || !nav.contains(link)) return reset();
+      const anchor = target instanceof Element ? target.closest('a') : null;
+      const link = anchor && nav.contains(anchor) ? anchor : current;
+      // 指针快速扫过多个栏目时，以正在显示的线段为起点计算剩余路程。
+      const from = marker.getBoundingClientRect();
+      const to = link.getBoundingClientRect();
+      const distance = to.left - from.left + (to.width - from.width) / 2;
       const delta = link.offsetLeft - current.offsetLeft + (link.offsetWidth - current.offsetWidth) / 2;
+      const ms = travelTime(duration.base, distance, nav.clientWidth);
+      marker.style.setProperty('--nav-duration', motionMs(ms) + 'ms');
       marker.style.setProperty('--nav-offset', delta + 'px');
-      marker.style.setProperty('--nav-scale', String(Math.min(1.75, Math.max(1, link.offsetWidth / 52))));
+      marker.style.setProperty('--nav-scale', link === current ? '1' : String(Math.min(1.75, Math.max(1, link.offsetWidth / 52))));
     };
     nav.dataset.tracked = '';
     nav.addEventListener('pointerover', event => {
@@ -214,39 +234,55 @@ const linkClass = [
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     let dark = root.classList.contains('dark');
     let transition: ViewTransition | undefined;
+    let frame = 0;
     const apply = () => {
       root.classList.toggle('dark', dark);
       button.setAttribute('aria-label', (dark ? button.dataset.labelLight : button.dataset.labelDark)!);
+    };
+    const clear = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      transition = undefined;
+      delete root.dataset.themeChanging;
+    };
+    // 没有快照或连续操作时也要让整页同帧换色，避免描边和文字分批追上背景。
+    const applyImmediately = () => {
+      transition?.skipTransition();
+      transition = undefined;
+      cancelAnimationFrame(frame);
+      root.dataset.themeChanging = '';
+      apply();
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(clear); });
     };
     apply();
     button.addEventListener('click', () => {
       dark = !dark;
       try { localStorage.setItem('qianlu.theme', dark ? 'dark' : 'light'); } catch {}
-      if (transition || reduce.matches || !document.startViewTransition) {
-        transition?.skipTransition();
-        apply();
+      if (root.hasAttribute('data-route-motion')) document.activeViewTransition?.skipTransition();
+      if (transition || frame || reduce.matches || !document.startViewTransition || root.hasAttribute('data-route-motion')) {
+        applyImmediately();
         return;
       }
       root.dataset.themeChanging = '';
-      transition = document.startViewTransition(apply);
+      try { transition = document.startViewTransition(apply); }
+      catch { applyImmediately(); return; }
       // skipTransition() 拒绝 ready，但浏览器仍会执行更新回调。
-      void transition.ready.catch(() => {});
-      void transition.finished.finally(() => {
-        transition = undefined;
-        delete root.dataset.themeChanging;
-      });
+      const active = transition;
+      const done = () => { if (transition === active) clear(); };
+      void active.ready.catch(() => {});
+      void active.finished.then(done, done);
     });
-    reduce.addEventListener('change', () => transition?.skipTransition());
+    reduce.addEventListener('change', () => { if (transition) applyImmediately(); });
     window.addEventListener('pagehide', () => {
       transition?.skipTransition();
-      delete root.dataset.themeChanging;
+      clear();
     });
     window.addEventListener('pageshow', event => {
       if (!event.persisted) return;
       try {
         const stored = localStorage.getItem('qianlu.theme');
         if (stored) dark = stored === 'dark';
-        apply();
+        if (dark !== root.classList.contains('dark')) applyImmediately();
       } catch {}
     });
   }

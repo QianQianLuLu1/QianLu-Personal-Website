@@ -84,7 +84,7 @@ npm run dev
 
 缺少 Playwright 浏览器时，可用 `npx playwright install chromium firefox webkit` 安装。[浏览器测试](scripts/browser/motion.test.mjs)使用本地 SSR、模拟图库与拦截的表单响应。已有最新构建时，可以直接执行 `node --test scripts/browser/motion.test.mjs`。环境变量 `BROWSER_ENGINE` 可设为 `chromium`、`firefox` 或 `webkit`，只运行指定引擎。触屏滑动使用 Chromium 的触控事件模拟。
 
-要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会加载[连续操作](scripts/browser/continuity.mjs)、[跨页导航](scripts/browser/navigation.mjs)、[搜索与表单](scripts/browser/feedback.mjs)和[喵星图](scripts/browser/meow.mjs)用例，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢图与脚本延迟、加载失败、浏览器前进和返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。Chromium 还会统计连续 20 次改词引发的布局次数，上限为 44 次。
+要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会加载[连续操作](scripts/browser/continuity.mjs)、[跨页导航](scripts/browser/navigation.mjs)、[搜索与表单](scripts/browser/feedback.mjs)、[图片与手势](scripts/browser/media-continuity.mjs)和[喵星图](scripts/browser/meow.mjs)用例，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢图与脚本延迟、加载失败、浏览器前进和返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。Chromium 还会统计连续 20 次改词引发的布局次数，上限为 44 次。
 
 </details>
 
@@ -251,7 +251,7 @@ bundled: false
 
 ### 阅读体验增强
 
-- 文章页显示阅读进度、上一篇与下一篇。文章和工具详情的桌面目录用同一个指示条跟随当前章节。文章滚动超过 420 像素后显示回顶按钮，回顶时键盘焦点回到标题。
+- 正文末行进入视口时，阅读进度达到 100%。版权、推荐和异步加载的评论都不计入阅读进度。文章和工具详情的桌面目录共用章节指示条。文章滚动超过 420 像素后显示回顶按钮，回顶时键盘焦点回到标题。
 - 正文末尾的版权卡展示作者、标题、原文链接、日期和 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 许可。原文链接可直接访问，在支持剪贴板的环境中也可一键复制。
 - 距最后更新（`updatedDate ?? pubDate`）严格超过 180 天时，在正文上方显示过期提醒。[文章辅助函数](src/lib/article.ts)维护日期判断和许可信息，[边界测试](scripts/article.test.mjs)覆盖恰好 180 天的情况。
 
@@ -314,8 +314,8 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 | 示例 | 展示方式 | 数据来源 |
 | --- | --- | --- |
-| [连拍选片](src/components/SelectionPreview.astro) | 用原生单选切换两张样片，预览头像裁切 | 喵星图示例图库 |
-| [卡顿排查](src/components/NetworkReport.astro) | 在同一时间轴上对照三条 SVG 曲线 | 暖暖诊所 0.11.0 的[模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.11.0/evidence/quality-review/packet-loss.html) |
+| [连拍选片](src/components/SelectionPreview.astro) | 单选框即时响应，头像在目标样片解码后交接。无脚本时仍可切换 | 喵星图示例图库 |
+| [卡顿排查](src/components/NetworkReport.astro) | 悬停、点按或用方向键每次移动 2 秒，同步对照三条曲线。初始定位到第 18 秒 | 暖暖诊所 0.11.0 的[模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.11.0/evidence/quality-review/packet-loss.html) |
 
 重新构建后，主页、工具列表、详情页、侧栏、关于页、站点地图与 `/llms.txt` 使用这些数据。工具详情页输出 `SoftwareApplication` 结构化数据。
 
@@ -370,7 +370,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 - 首屏主按钮始终定位到 `#tools`。副按钮定位到 `#latest-posts`，无文章时隐藏。首屏保留五个社交入口。
 - 项目封面与标题进入当前语言的详情页，源码和官网分别提供独立外链。[本站仓库](src/data/site.ts)和[作者 GitHub](src/data/social.ts)的链接位于展区底部。首页与关于页的侧栏省去重复工具清单。
-- 首页展示最新三篇文章和最多八张作品，无图时省略预览。桌面端在文章右侧显示博主资料，其他信息可展开，移动端默认收起侧栏。
+- 首页展示最新三篇文章和最多八张作品，无图时省略预览。桌面端在文章右侧显示博主资料，其他信息可展开，移动端默认收起侧栏。侧栏在首页图库渲染前按屏宽排好，避免从灯箱返回时照片位置突变。外部脚本延迟时仍能展开，禁用 JavaScript 时直接展示全部内容。
 - [喵星图官网](https://meow.qianqianlulu.cn) 位于工具卡片与关于页。页脚包含友链、RSS、站点地图与 [晋ICP备2025053470号-4](https://beian.miit.gov.cn/)。
 - `src/styles/portfolio.css` 提供 air 配色、字体、渐变、圆角、阴影、毛玻璃与响应式断点。`global.css` 把博客原有的表单、Markdown、目录和阅读辅助样式映射到同一套变量。主题沿用 `qianlu.theme` 和 `html.dark`，首帧前应用用户偏好。
 
@@ -401,12 +401,13 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | 面板开合、跨页共享元素 | 240 / 340 毫秒 |
 | 图片细节、首屏编排 | 480 / 600 毫秒 |
 
-- **控件与导航**　[共享样式](src/styles/motion.css)和[按压事件](src/components/portfolio/lib/press.ts)覆盖原生控件、React 组件和动态按钮。整卡链接保留辅助操作独立的点击区域。导航标记跟随指针和键盘焦点，当前栏目由 `aria-current` 标明。
-- **跨页衔接**　[导航脚本](src/lib/navigation-motion.js)在文档头部运行。支持跨文档 View Transitions 时，[转场样式](src/styles/navigation-motion.css)区分栏目、语言、详情往返和照片。普通导航与锚点无需等待页脚。存在共享入口时，最多为流式正文预留 150 毫秒。标签页的 `qianlu.openers` 最多保留八条入口记录，包含历史键、目标路径、入口序号和封面、搜索标记，不记录搜索词。
-- **首屏与阅读**　标题周围的取景框收拢一次。桌面端优先使用 CSS 滚动时间线，精细指针环境缺少支持时才加载 GSAP 和 ScrollTrigger。背景可手动暂停，页面隐藏、首屏离屏或打开弹窗时暂停装饰动画。Canvas 光斑停稳后停止请求帧。[滚动入场](src/lib/scrollEntrance.ts)只作用于首次从下缘进入的区块标题和摄影之路图示与配图。锚点、回退保留原生定位，长目录仅滚动自身。
-- **面板与列表**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。搜索、图库和专题样片共用 FLIP 重排。用 `capturePositions` 记录可见位置，更新 DOM 后调用 `moveRetained` 批量测量和移动保留项。超过半个可视区域的位移改为就地淡入。
-- **搜索与表单**　搜索在输入法确认后更新，退场结果立即退出键盘导航。键盘和点击使用同一结果链接。复制和提交状态预留文字空间，等待期间拦截重复操作。[表单反馈](src/lib/formFeedback.ts)将错误提示放在对应字段旁，读屏使用固定的状态区。关闭 JavaScript 时，公开表单改为显示使用说明。
-- **图片与手势**　图库用 Framer Motion 处理筛选、翻页和拖动回弹。搜索和两类图片预览使用原生 `dialog`。灯箱序号和地址即时响应，照片、标题及参数在解码后同步切换。[图片开合](src/components/portfolio/lib/photo-motion.ts)按缩略图实际裁切范围和圆角还原取景，旋转设备时结束旧坐标上的动画。
+- **控件与导航**　[共享样式](src/styles/motion.css)和[按压事件](src/components/portfolio/lib/press.ts)覆盖原生控件、React 组件和动态按钮。整卡的主操作与分类、源码、更新日志等辅助操作各自响应。导航标记按剩余距离调整移动时长，`aria-current` 始终标明真实栏目。换肤期间暂停局部换色，缺少快照支持时同帧应用主题。
+- **跨页衔接**　[导航脚本](src/lib/navigation-motion.js)在文档头部运行。支持跨文档 View Transitions 和 Navigation API 时，[转场样式](src/styles/navigation-motion.css)区分栏目、语言、详情往返和照片。入口可以带 `#tools` 等锚点，目标页的普通锚点仍交给浏览器定位。仅支持跨页快照时，普通页面整页淡化，有锚点时直接定位。
+- **共享元素**　共享入口最多等 150 毫秒让流式正文到达。慢图只在转场时长内保留旧封面。工具卡与详情页之间有封面衔接时，标题在两端淡出和淡入，避免文字扫过图片。`qianlu.openers` 最多保留八条入口记录，包含历史键、目标路径、入口序号、封面标记与圆角、搜索标记，不记录搜索词。
+- **首屏与阅读**　标题周围的取景框收拢一次，读者开始操作时立即结束入场。桌面端优先使用 CSS 滚动时间线，精细指针环境缺少支持时才加载 GSAP 和 ScrollTrigger。背景可手动暂停，页面隐藏、首屏离屏或打开菜单、弹窗时暂停装饰动画。Canvas 光斑停稳后停止请求帧。[滚动入场](src/lib/scrollEntrance.ts)只作用于首次从下缘进入的区块标题和摄影之路图示与配图。点击页内锚点后，滚动结束时只强调最后选中的可见标题。回退保留原生定位，长目录仅滚动自身。
+- **面板与列表**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。展开或重排时临时观察子元素的尺寸变化，图片加载或文字换行后重新计算终点。搜索、图库和专题样片共用 FLIP 重排。用 `capturePositions` 记录可见位置，更新 DOM 后调用 `moveRetained` 批量测量和移动保留项。超过半个可视区域的位移改为就地淡入。
+- **搜索与表单**　搜索在输入法确认后更新，高亮背景沿用改词前的屏幕位置，退场结果立即退出键盘导航。键盘和点击使用同一结果链接。复制和提交状态预留文字空间，立即更新文字并拦截重复操作。加载图标延迟 `--busy-delay`（150 毫秒）显示，避免短请求闪烁。[表单反馈](src/lib/formFeedback.ts)将错误提示放在对应字段旁，读屏使用固定的状态区。关闭 JavaScript 时，公开表单改为显示使用说明。
+- **图片与手势**　图库用 Framer Motion 处理筛选、翻页和拖动回弹。同一帧内失效的缩略图合并重排。搜索和两类图片预览使用原生 `dialog`。手势绑定到固定取景框，等待解码时仍能反向拖动。灯箱序号和地址即时响应，照片、标题及参数在解码后同步切换。大图加载失败时保留同一张照片的可用缩略图并提示。[图片开合](src/components/portfolio/lib/photo-motion.ts)按缩略图实际裁切范围和圆角还原取景，旋转设备时结束旧坐标上的动画。
 - **喵星图演示**　[选项切换](src/components/meow/choices.ts)保留原生单选和键盘行为。通过 `data-ms-selector` 和 `aria-controls` 关联局部选项和预览。切换截图、地图点位和剪辑时间时，上一张画面保留到新图就绪，连续改选或关闭外层时清理临时层与监听器。
 - **降级**　系统启用“减少动态效果”时，正在进行的交互直接落到目标状态，选中、焦点和文字反馈仍然可见。未加载 JavaScript 时，服务端正文、链接、单选示例与原生折叠菜单仍可操作。
 

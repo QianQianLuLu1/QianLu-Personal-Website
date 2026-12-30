@@ -69,7 +69,7 @@ const copy = SEARCH_COPY[lang];
 </div>
 
 <script>
-  import { capturePositions, movePanel, moveRetained, moveSelection, playFrames, resizePanel, stopPanel } from '../lib/panel';
+  import { animateSelection, capturePositions, movePanel, moveRetained, playFrames, resizePanel, stopPanel } from '../lib/panel';
   import { duration, motionDistance } from './portfolio/lib/motion';
   import {
     highlightSegments,
@@ -164,6 +164,8 @@ const copy = SEARCH_COPY[lang];
       };
 
       const syncActive = (scroll = true): void => {
+        // 先取旧位置，键盘切换可能使结果列表滚动。
+        const from = marker.isConnected ? marker.getBoundingClientRect() : null;
         const nodes = list.querySelectorAll<HTMLElement>('.search-result');
         nodes.forEach((node, index) => {
           const selected = index === activeIndex;
@@ -173,8 +175,9 @@ const copy = SEARCH_COPY[lang];
             input.setAttribute('aria-activedescendant', node.id);
             if (scroll) node.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             const target = node.querySelector('a')!;
-            if (marker.isConnected) moveSelection(marker, target, 'y');
-            else target.append(marker);
+            stopPanel(marker);
+            target.append(marker);
+            if (from) animateSelection(marker, from, 'y', list.getBoundingClientRect());
           }
         });
         if (activeIndex < 0) input.removeAttribute('aria-activedescendant');
@@ -239,6 +242,7 @@ const copy = SEARCH_COPY[lang];
         const previous = new Map(currentResults.map(({ url }, i) => [url, list.children[i] as HTMLLIElement]));
         const positions = capturePositions(previous.values());
         const bounds = list.getBoundingClientRect();
+        const highlight = positions.size && marker.isConnected ? marker.getBoundingClientRect() : null;
         const width = list.firstElementChild?.clientWidth;
         const scroll = list.scrollTop;
         const entering: HTMLLIElement[] = [];
@@ -269,7 +273,14 @@ const copy = SEARCH_COPY[lang];
         }, undefined, endHeight => {
           // 复用自然高度测量这次布局。先移动仍在列表内的行，再启动高度动画。
           const visible = entering.filter(item => item.offsetTop < endHeight);
-          moveRetained(positions, { axis: 'y', ms: duration.fast, bounds: list });
+          const target = highlight && marker.isConnected ? marker.getBoundingClientRect() : null;
+          const moves = moveRetained(positions, { axis: 'y', ms: duration.fast, bounds: list });
+          if (highlight && target) {
+            // 复用首条结果的位移，避免写入变换后再次触发布局。
+            const row = moves?.find(move => move.item === list.firstElementChild);
+            if (row && !row.fade) target.y += row.dy;
+            animateSelection(marker, highlight, 'y', bounds, target);
+          }
           for (const item of visible) {
             playFrames(item, [{ opacity: .55 }, { opacity: 1 }], duration.fast, 'enter');
           }
@@ -476,7 +487,7 @@ const copy = SEARCH_COPY[lang];
 
   .search-panel:focus-within .search-input-icon { color: var(--accent); }
   .search-panel:has(.search-results[aria-busy="true"]) .search-input-icon {
-    animation: search-busy 1s ease-in-out infinite alternate;
+    animation: search-busy var(--busy-cycle) ease-in-out var(--busy-delay) infinite alternate;
   }
   @keyframes search-busy { to { opacity: .38; } }
 

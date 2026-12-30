@@ -31,10 +31,37 @@
   :root[data-route-motion="return"]::view-transition-group(item-cover) {
     animation-timing-function: var(--motion-swap);
   }
+  /* 工具卡与详情的图文顺序相反。封面穿过标题区域时在前景移动，
+     文字只在各自端点附近淡入淡出，避免字形扫过图片。 */
+  :root:has([data-paired="tool"][data-paired-cover])::view-transition-group(item-title) {
+    z-index: auto;
+    animation-timing-function: linear(0, .015 22%, .985 70%, 1);
+  }
+  :root:has([data-paired="tool"][data-paired-cover])::view-transition-group(item-cover) {
+    z-index: 1;
+  }
+  :root:has([data-paired="tool"][data-paired-cover])::view-transition-image-pair(item-title) {
+    animation: tool-title var(--duration-travel) linear both;
+  }
+  @keyframes tool-title {
+    0%, 100% { opacity: 1; }
+    22%, 70% { opacity: 0; }
+  }
+  :root[data-route-motion]::view-transition-image-pair(item-cover) {
+    animation: cover-frame var(--duration-travel) var(--motion-enter) both;
+  }
+  :root[data-route-motion="return"]::view-transition-image-pair(item-cover) {
+    animation-timing-function: var(--motion-swap);
+  }
+  @keyframes cover-frame {
+    from { border-radius: var(--cover-start, 0); }
+    to { border-radius: var(--cover-end, 0); }
+  }
   :root:has([data-paired-cover="pending"])::view-transition-old(item-cover) {
     z-index: 1;
     mix-blend-mode: normal;
-    animation: route-depart var(--duration-fast) var(--motion-ui) var(--duration-fast) both;
+    animation: route-depart var(--duration-press) var(--motion-ui) both;
+    animation-delay: min(var(--cover-wait, var(--duration-travel)), var(--duration-travel) - var(--duration-press));
   }
   :root:has([data-paired-cover="pending"])::view-transition-new(item-cover) {
     mix-blend-mode: normal;

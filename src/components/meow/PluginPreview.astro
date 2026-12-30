@@ -178,7 +178,13 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
     .stack { transition: clip-path var(--duration-base) var(--motion-enter); }
     .shot, .compare label, .map label {
       transition: color var(--duration-fast) var(--motion-ui), background-color var(--duration-fast) var(--motion-ui),
-        box-shadow var(--duration-fast) var(--motion-ui);
+        box-shadow var(--duration-fast) var(--motion-ui), scale var(--duration-fast) var(--motion-ui);
+    }
+    :is(.compare, .map) label:has(:active) { scale: .985; transition-duration: var(--duration-press); }
+    .still :global([data-ms-photo]) { transition: scale var(--duration-image) var(--motion-enter); }
+    @media (hover: hover) and (pointer: fine) {
+      .compare label:hover .still :global([data-ms-photo]) { scale: 1.025; }
+      .map label:not(:has(:checked)):hover :global(svg) { translate: 0 calc(-2px * var(--motion-distance)); }
     }
     .shot > div { transition: opacity var(--duration-base) var(--motion-ui); }
     .map label :global(svg) { transition: translate var(--duration-base) var(--motion-enter); }

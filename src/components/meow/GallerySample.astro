@@ -17,7 +17,7 @@ const photos = [
   <div class="filters">
     <label><input type="checkbox" name="ms-favorites" />{zh ? '只看收藏' : 'Favorites'}</label>
     <label><input type="checkbox" name="ms-top-rated" />{zh ? '只看五星' : 'Five stars'}</label>
-    <button type="button" data-select-all hidden>{zh ? '全选当前结果' : 'Select results'}</button>
+    <button type="button" class="motion-link" data-select-all hidden>{zh ? '全选当前结果' : 'Select results'}</button>
   </div>
   <div class="prints">
     {photos.map(({ id, name, favorite, stars }) => (
@@ -36,7 +36,7 @@ const photos = [
     <output aria-live="polite" aria-atomic="true">
       {zh ? '当前结果已选 ' : 'Selected in view ' }<b data-count>0</b> / <span data-total>{photos.length}</span>
     </output>
-    <button type="button" data-clear>{zh ? '清空选择' : 'Clear selection'}</button>
+    <button type="button" class="motion-link" data-clear>{zh ? '清空选择' : 'Clear selection'}</button>
   </div>
 </fieldset>
 <script>
@@ -122,7 +122,6 @@ const photos = [
   .filters label, button { min-height: 44px; cursor: pointer; display: flex; gap: .45rem; align-items: center; }
   .filters input { accent-color: var(--accent); width: 1rem; height: 1rem; }
   button { margin-inline-start: auto; color: var(--accent); font-weight: 560; }
-  button:hover { text-decoration: underline; text-underline-offset: 3px; }
   .prints {
     display: grid; align-content: start; grid-template-columns: repeat(4, minmax(0,1fr));
     gap: .75rem; margin-top: .4rem; overflow-clip-margin: 6px;
@@ -132,7 +131,7 @@ const photos = [
   .print { min-width: 0; position: relative; cursor: pointer; }
   .print input { position: absolute; inset: 0; z-index: 1; cursor: pointer; width: 100%; height: 100%; opacity: 0; }
   .frame { display: grid; aspect-ratio: 1.25; border-radius: .8rem; position: relative; overflow: hidden; background: var(--surface-muted); }
-  .frame :global(img) { transition: scale var(--duration-base); }
+  .frame :global([data-ms-photo]) { transition: scale var(--duration-image) var(--motion-enter); }
   .tick, .favorite-icon { position: absolute; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; top: .5rem; right: .5rem; border-radius: 50%; color: white; background: #17191f7a; }
   .favorite-icon { left: .5rem; right: auto; }
   .tick { border: 1.5px solid white; }
@@ -152,7 +151,7 @@ const photos = [
     .frame { transition: scale var(--duration-fast) var(--motion-enter); }
     .print input:active + .frame { scale: .984; transition-duration: var(--duration-press); }
   }
-  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) { .print:hover :global(img) { scale: 1.03; } }
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) { .print:hover :global([data-ms-photo]) { scale: 1.025; } }
   @media (max-width: 639px) { .prints { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   @media (forced-colors: active) { .tick { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 </style>
