@@ -14,7 +14,9 @@ Choosing between backlit portraits from the same burst? Zoom in on the eyes to c
 
 ## Score a folder locally
 
-Follow the [installation guide](https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/README.md#installation) to set up the CLI with Python 3.10 or later. Replace `./photos` with your photo directory. Put double quotes around the path if it contains spaces.
+This walkthrough uses the **standalone CLI**. To ask your assistant to pick one frame per burst, follow the [FlashGaze Skill setup guide](/en/tools/flashgaze/).
+
+Use Python 3.10 or later and the [installation instructions for the version used here](https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/README.md#installation). Replace `./photos` with your photo directory. Put double quotes around the path if it contains spaces.
 
 ```bash
 flashgaze score ./photos --no-vlm --json --output report.json

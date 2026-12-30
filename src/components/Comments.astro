@@ -2,6 +2,7 @@
 import { HTML_LANG, ui, type Lang } from '../i18n/ui';
 import { buttonVariants } from './portfolio/ui/button';
 import { SITE_API_BASE } from '../lib/api';
+import '../styles/formFeedback.css';
 
 interface Props {
   lang: Lang;
@@ -42,8 +43,11 @@ const inputClass = 'form-field';
   </div>
   <p class="text-ink/65 mt-2 text-sm leading-relaxed">{t.lead}</p>
 
-  <div class="mt-6 space-y-5" data-comment-list tabindex="-1">
-    <p class="text-sm text-muted">{t.loading}</p>
+  <noscript><p class="mt-6 text-sm text-muted">{lang === 'zh' ? '启用 JavaScript 后可查看和提交留言。' : 'Enable JavaScript to read and post comments.'}</p></noscript>
+  <div class="mt-6 space-y-5" data-comment-list tabindex="-1" aria-busy="true">
+    <div class="comment-placeholder">
+      <p class="text-sm text-muted" role="status">{t.loading}</p>
+    </div>
   </div>
 
   <form class="mt-7 border-t border-line pt-6" data-comment-form novalidate>
@@ -102,7 +106,7 @@ const inputClass = 'form-field';
           <span>{t.submitting}</span>
         </span>
       </button>
-      <p id="comment-status" class="form-status text-sm" data-comment-status role="status" aria-live="polite" />
+      <p id="comment-status" class="form-status text-sm" data-comment-status role="status" aria-live="polite" aria-atomic="true" />
     </div>
   </form>
 </section>
@@ -170,20 +174,25 @@ const inputClass = 'form-field';
 
     function renderList(items: CommentItem[]) {
       if (!list) return;
-      list.replaceChildren();
+      const content = document.createDocumentFragment();
       if (items.length === 0) {
         const empty = document.createElement('p');
-        empty.className = 'text-sm text-muted';
+        empty.className = 'comment-placeholder text-sm text-muted';
         empty.textContent = labels.empty ?? '';
-        list.appendChild(empty);
+        content.appendChild(empty);
       } else {
-        for (const item of items) list.appendChild(renderItem(item));
+        for (const item of items) content.appendChild(renderItem(item));
       }
+      // 先完整构造，再一次替换。屏外评论和正在编辑的表单不额外播放高度动画。
+      const box = list.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < innerHeight && !form.contains(document.activeElement)) {
+        resizePanel(list, () => list.replaceChildren(content), list.offsetHeight);
+      } else list.replaceChildren(content);
       if (count) count.textContent = (labels.countLabel ?? '{count}').replace('{count}', String(items.length));
     }
 
     async function loadComments(retry?: HTMLButtonElement) {
-      if (!list || list.ariaBusy === 'true') return;
+      if (!list || (retry && list.ariaBusy === 'true')) return;
       list.setAttribute('aria-busy', 'true');
       if (retry) {
         retry.setAttribute('aria-disabled', 'true');
@@ -193,14 +202,12 @@ const inputClass = 'form-field';
         const res = await fetch(`${api}/api/site/comments?target=${encodeURIComponent(target)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as { items?: CommentItem[] };
-        const items = Array.isArray(data.items) ? data.items : [];
+        if (!Array.isArray(data.items)) throw new Error('Invalid comment list');
         const restore = document.activeElement === retry;
-        if (retry) resizePanel(list, () => renderList(items), list.offsetHeight);
-        else renderList(items);
+        renderList(data.items);
         if (restore) list.focus({ preventScroll: true });
       } catch {
         const failed = list.querySelector('p')!;
-        failed.setAttribute('role', 'status');
         failed.textContent = labels.loadFailed ?? '';
         if (retry) {
           retry.removeAttribute('aria-disabled');
@@ -210,7 +217,7 @@ const inputClass = 'form-field';
           button.className = 'motion-link min-h-11 text-sm font-medium text-accent';
           button.textContent = labels.retry ?? '';
           button.addEventListener('click', () => void loadComments(button));
-          list.append(button);
+          failed.parentElement!.append(button);
         }
       } finally {
         list.setAttribute('aria-busy', 'false');
@@ -251,7 +258,8 @@ const inputClass = 'form-field';
         if (res.status === 201) {
           setStatus(labels.pending ?? '', 'ok');
           const textarea = form.querySelector<HTMLTextAreaElement>('textarea[name="content"]');
-          if (textarea) textarea.value = '';
+          // 用户可能在请求返回前已经开始写下一条。
+          if (textarea && textarea.value === data.get('content')) textarea.value = '';
         } else {
           let message = labels.failed ?? '';
           try {

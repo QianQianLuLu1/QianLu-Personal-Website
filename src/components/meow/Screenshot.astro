@@ -41,12 +41,18 @@ const alt = lang === 'zh'
     background: rgb(16 23 37 / 70%);
     color: white;
     backdrop-filter: blur(12px);
-    transition: background-color var(--duration-fast);
+    transition: background-color var(--duration-fast) var(--motion-ui);
   }
   @media (hover: hover) and (pointer: fine) {
     .ms-shot:hover span { background-color: var(--accent); }
   }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .ms-shot:hover img { scale: 1.025; }
+  }
+  .ms-shot:focus-visible span { background-color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    span :global(svg) { transition: scale var(--duration-base) var(--motion-enter); }
+    .ms-shot:is(:hover, :focus-visible) :global(svg) { scale: 1.12; }
+    .ms-shot:is(:active, [data-kb-press]) :global(svg) { scale: .9; transition-duration: var(--duration-press); }
   }
 </style>

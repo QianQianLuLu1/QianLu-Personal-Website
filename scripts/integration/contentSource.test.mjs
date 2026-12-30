@@ -351,7 +351,7 @@ test('配置 ADMIN_API_BASE：后台中文源覆盖本地、英文有译文用�
       '关于页不应残留旧 about-hero 标记'
     )
     assert.ok(!aboutHtml.includes('post-pill-accent'), '关于页横幅不应再出现品牌胶囊标签')
-    for (const cls of ['card about-person-card', 'about-link-btn', 'about-social-link group', 'card about-project-card group']) {
+    for (const cls of ['card about-person-card', 'about-link-btn', 'about-social-link group']) {
       assert.ok(aboutHtml.includes(cls), `关于页卡片应使用对应组件样式：${cls}`)
     }
     assert.doesNotMatch(aboutHtml, /data-about-journey|摄影之路/, '关于页不应再渲染摄影之路区块')
@@ -413,10 +413,10 @@ test('配置 ADMIN_API_BASE：后台中文源覆盖本地、英文有译文用�
       assert.ok(journey && preview)
       const hero = html.match(/<section id="home"[\s\S]*?<\/section>/)[0]
       const primary = hero.match(/<a[^>]*hero-btn-primary[^>]*>[\s\S]*?<\/a>/)[0]
-      assert.ok(primary.includes('href="' + prefix + '/gallery/"'))
-      assert.ok(primary.includes(prefix ? 'View my photography' : '查看摄影作品'))
+      assert.ok(primary.includes('href="#tools"'))
+      assert.ok(primary.includes(prefix ? 'Explore open-source projects' : '看开源项目'))
       assert.ok(!hero.includes('meow.qianqianlulu.cn'))
-      assert.match(html, /id="latest-posts"[\s\S]+id="gallery"[\s\S]+id="journey"[\s\S]+id="tools"[\s\S]+id="about"/)
+      assert.match(html, /id="home-content"[\s\S]+id="tools"[\s\S]+id="latest-posts"[\s\S]+id="gallery"[\s\S]+id="journey"[\s\S]+id="about"/)
       for (const photo of backendPhotos.slice(0, 8)) {
         assert.ok(preview.includes('href="' + prefix + '/gallery/#photo=' + photo.id + '"'))
       }
@@ -592,7 +592,7 @@ test('假后台返回 503 时 SSR 仍可渲染并回退本地中文源，英文�
     const homeFailHtml = (await get('/')).text
     assert.doesNotMatch(homeFailHtml, /<section id="gallery"/)
     assert.match(homeFailHtml, /<section id="journey"/)
-    assert.match(homeFailHtml, /<a(?=[^>]*hero-btn-primary)[^>]*href="#journey"/)
+    assert.match(homeFailHtml, /<a\b(?=[^>]*hero-btn-primary)[^>]*href="#tools"/)
     const index = JSON.parse((await get('/search-index.json')).text)
     assert.equal(index.filter(item => item.url === '/posts/nikki-graphics-settings/').length, 1, '失败回退不重复补入随站稿')
     // 站点统计接口失败降级：页面仍 200，卡片保留运行天数与文章数，不显示访问量
@@ -638,7 +638,7 @@ test('后台可达但文章、友链与照片均为空：页面空态正确且�
     assert.ok((await get('/gallery/')).text.includes('还没有照片'), '空照片列表时作品集应显示空态')
     const emptyHomeHtml = (await get('/')).text
     assert.doesNotMatch(emptyHomeHtml, /<section id="gallery"/)
-    assert.match(emptyHomeHtml, /href="#journey"/)
+    assert.match(emptyHomeHtml, /<a\b(?=[^>]*hero-btn-primary)[^>]*href="#tools"/)
     assert.match(emptyHomeHtml, /href="#latest-posts"/)
     assert.match(emptyHomeHtml, /data-guides/)
     assert.equal((await get('/posts/meowstarmap-3-0/')).status, 404)

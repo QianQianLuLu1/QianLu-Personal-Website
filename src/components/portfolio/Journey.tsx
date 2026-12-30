@@ -6,6 +6,7 @@ import AnimatedNumber from './animated-number';
 import { Card, CardContent } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { useImageLoaded } from './hooks/use-image-loaded';
+import { duration, motionSeconds } from './lib/motion';
 import type { Photo } from '../../lib/photoTypes';
 import type { Lang } from '../../i18n/ui';
 import { JOURNEY_STAGES, type JourneyStage } from '../../data/journey';
@@ -27,7 +28,7 @@ function StagePhoto({ photo, alt }: { photo: Photo; alt: string }) {
   return (
     <div className="bg-ink/5 relative aspect-[4/3] w-full overflow-hidden">
       {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
-      <span data-slot="photo-fade" className="absolute inset-0 block" data-ready={loaded}>
+      <span data-slot="photo-fade" data-journey-photo="" className="absolute inset-0 block" data-ready={loaded}>
         <PhotoPicture
           variant={photo.sizes['2k']}
           loading="lazy"
@@ -58,13 +59,14 @@ export default function Journey({ lang, photos }: { lang: Lang; photos: Photo[] 
               {/* 顶距与侧距/底距同为 p-6，四边 padding 一致 */}
               <CardContent className="pt-6">
                 <div className="mb-4 flex items-center justify-between">
-                  <div data-journey-art="" className="bg-pine/10 rounded-full p-3">
+                  <div data-journey-art={stage.id} className="bg-pine/10 rounded-full p-3">
                     <Icon className="text-pine size-6" />
                   </div>
                   <span aria-hidden="true" className="text-clay/25 text-3xl font-bold">
                     {/* 展示型计数：进视口后 00→序号，减速停住 */}
                     <AnimatedNumber
                       value={stage.order}
+                      duration={motionSeconds(duration.image)}
                       format={(n) => String(Math.round(n)).padStart(2, '0')}
                     />
                   </span>

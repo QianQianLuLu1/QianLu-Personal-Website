@@ -56,7 +56,9 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
   <div class="collage">
     <PluginControls name="collage" label={zh ? '拼图版式' : 'Layout'} options={[['split', zh ? '并肩画报' : 'Side by side'], ['stack', zh ? '长图' : 'Stacked']]} />
     <div class="pair">
-      <PluginPhoto sample="06" /><PluginPhoto sample="04" />
+      {['split', 'stack'].map(layout => (
+        <div class={layout} aria-hidden="true"><PluginPhoto sample="06" /><PluginPhoto sample="04" /></div>
+      ))}
       <span data-watermark>INFINITY NIKKI · {zh ? '喵星图' : 'MeowStarMap'}</span>
     </div>
     <PluginControls name="watermark" label={zh ? '水印' : 'Watermark'} initial="on" options={[['off', zh ? '隐藏水印' : 'Hide watermark'], ['on', zh ? '显示水印' : 'Show watermark']]} />
@@ -64,7 +66,7 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
 )}
 {id === 'footprints' && (
   <div class="places">
-    <div class="map" role="group" aria-label={zh ? '点选示意地图上的拍摄点' : 'Choose a pin on the sample map'}>
+    <div class="map" data-ms-selector="pin" role="group" aria-label={zh ? '点选示意地图上的拍摄点' : 'Choose a pin on the sample map'}>
       <svg viewBox="0 0 410 155" preserveAspectRatio="none" aria-hidden="true">
         <rect width="410" height="155" fill="#e2e9cf"/>
         <path d="M0 0H92Q72 38 44 36T0 89ZM204 0H410V101Q334 71 304 42T204 0M0 115Q29 138 64 123T187 155H0Z" fill="#bcd9b8"/>
@@ -74,14 +76,14 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
       </svg>
       {places.map((place, i) => (
         <label>
-          <Radio name="ms-location" value={place.key} checked={!i} />
+          <Radio name="ms-location" value={place.key} checked={!i} controls={'ms-place-' + place.key} />
           <MapPin size={18} aria-hidden="true" />{place.name}
         </label>
       ))}
     </div>
     <div aria-live="polite">
       {places.map(place => (
-        <div class="location" data-place={place.key}>
+        <div class="location" data-place={place.key} id={'ms-place-' + place.key}>
           <div><PluginPhoto sample={place.sample} /></div>
           <span><b>{place.name}</b>{zh ? '游戏时间 ' : 'Game time '}{place.time}</span>
         </div>
@@ -91,17 +93,18 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
 )}
 {id === 'yearbook' && (
   <div class="report">
-    <PluginControls name="report" label={zh ? '时光绘卷示例' : 'Sample report'}
+    <PluginControls name="report" panels label={zh ? '时光绘卷示例' : 'Sample report'}
       options={[['month', zh ? '12 月' : 'Dec'], ['year', zh ? '全年' : 'Year'], ['cover', zh ? '年度封面' : 'Cover']]} />
     <div aria-live="polite">
       {[month, year].map((data, index) => (
-        <div data-trend={index ? 'year' : 'month'}>
+        <div data-trend={index ? 'year' : 'month'} id={index ? 'ms-report-year' : 'ms-report-month'}>
           <div class="result">
             <b>{index ? (zh ? '每月拍摄量' : 'Monthly totals') : (zh ? '每日拍摄量' : 'Daily totals')}</b>
             <span>{data.reduce((a,b) => a+b)}{zh ? ' 项' : ' items'}</span>
           </div>
           <div class="bars" role="img" aria-label={data.map((v,i) => (i+1) + (index ? (zh ? ' 月 ' : ' mo. ') : (zh ? ' 日 ' : ' d. ')) + v).join(', ')}>
-            {data.map(value => <i class:list={{ peak: value === Math.max(...data) }} style={'height:' + value / Math.max(...data) * 100 + '%'} />)}
+            {data.map((value, i) => <i class:list={{ peak: value === Math.max(...data) }}
+              style={'height:' + value / Math.max(...data) * 100 + '%;--order:' + i / (data.length - 1)} />)}
           </div>
           <div class="result">
             <span>{index ? (zh ? '1 月' : 'Jan') : '1'}</span>
@@ -110,7 +113,7 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
           </div>
         </div>
       ))}
-      <div data-cover>
+      <div data-cover id="ms-report-cover">
         <PluginPhoto sample="06" />
         <b>{zh ? '奇迹周刊' : 'Miraland'}</b>
         <span>{zh ? '年度关键词 · 漫游' : 'My year of wandering'}</span>
@@ -121,8 +124,10 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
 <style>
   .result, .location { display: flex; align-items: center; justify-content: space-between; gap: .45rem; color: var(--ink-soft); font-size: .93rem; }
   .result { margin-block: .45rem; font-variant-numeric: tabular-nums; }
+  .report > [aria-live], .places > [aria-live] { display: flow-root; }
+  [data-score-count] span { display: inline-block; font-variant-numeric: tabular-nums; }
   b, output { color: var(--accent); font-weight: 630; }
-  .strip, .compare, .pair { display: grid; gap: .45rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .strip, .compare { display: grid; gap: .45rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .strip { grid-template-columns: repeat(4, minmax(0,1fr)); margin-top: .85rem; gap: .3rem; }
   .shot { padding: .15rem; border-radius: .8rem; color: var(--accent); background: var(--accent-soft); }
   .shot > div, .still { border-radius: .65rem; overflow: hidden; aspect-ratio: 9/16; }
@@ -134,14 +139,17 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
   .score:not(:has([value="70"]:checked)) .shot:nth-child(3),
   .score:has([value="90"]:checked) .shot:nth-child(2) { background: var(--surface-muted); color: var(--muted); --tick: none; --opacity: .48; }
   .shot :global(svg) { display: var(--tick, block); }
-  .shot > div { opacity: var(--opacity, 1); transition: opacity var(--duration-base); }
+  .shot > div { opacity: var(--opacity, 1); }
   .compare label { position: relative; padding: .27rem; background: var(--surface-muted); color: var(--muted); border-radius: .95rem; cursor: pointer; }
   .compare label:has(:checked) { box-shadow: 0 0 0 2px var(--accent); color: var(--accent); background: var(--accent-soft); }
   .compare label:has(:checked) .recycle, .compare label:not(:has(:checked)) .kept { display: none; }
   .compare label :global(input), .map label :global(input) { z-index: 1; }
   .still { display: block; aspect-ratio: 3 / 4; }
-  .pair { position: relative; gap: .3rem; height: clamp(13rem,22vw,17rem); margin-block: .65rem; border-radius: .8rem; overflow: hidden; }
-  .collage:has([value="stack"]:checked) .pair { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .pair { position: relative; height: clamp(13rem,22vw,17rem); margin-block: .65rem; border-radius: .8rem; overflow: hidden; }
+  .pair > div { display: grid; position: absolute; inset: 0; gap: .3rem; background: var(--surface); }
+  .split { grid-template-columns: 1fr 1fr; }
+  .stack { grid-template-rows: 1fr 1fr; clip-path: inset(0 0 100%); }
+  .collage:has([value="stack"]:checked) .stack { clip-path: inset(0); }
   [data-watermark], [data-cover] span { position: absolute; bottom: .65rem; right: .7rem; padding: .3rem .6rem; background: #15243bd6; color: white; font-size: .8rem; border-radius: .4rem; }
   .collage:has([value="off"]:checked) [data-watermark] { display: none; }
   .map { position: relative; height: 10rem; border-radius: 1rem; overflow: hidden; }
@@ -166,5 +174,27 @@ const year = [18,32,24,21,38,41,27,39,28,19,43,51];
   [data-cover] b { position: absolute; inset: 0 0 auto; padding: .45rem 0 1rem; font: bold 2rem/1.4 Georgia, serif; color: white; background: linear-gradient(#110c27b8,transparent); text-shadow: 0 1px 3px #17233b; }
   [data-cover] span { left: .7rem; }
   @media (forced-colors: active) { .bars i { background: CanvasText; } .bars .peak { background: Highlight; } }
-  @media (prefers-reduced-motion: reduce) { .shot > div { transition: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .stack { transition: clip-path var(--duration-base) var(--motion-enter); }
+    .shot, .compare label, .map label {
+      transition: color var(--duration-fast) var(--motion-ui), background-color var(--duration-fast) var(--motion-ui),
+        box-shadow var(--duration-fast) var(--motion-ui);
+    }
+    .shot > div { transition: opacity var(--duration-base) var(--motion-ui); }
+    .map label :global(svg) { transition: translate var(--duration-base) var(--motion-enter); }
+    .map label:has(:checked) :global(svg) { translate: 0 calc(-2px * var(--motion-distance)); }
+    .bars i {
+      transform-origin: bottom;
+      transition: scale var(--duration-base) var(--motion-enter) calc(var(--duration-step) * var(--order));
+    }
+    .shot :global(svg), .compare .kept, .compare .recycle, [data-score-count] span, [data-watermark] {
+      transition: translate var(--duration-fast) var(--motion-enter), opacity var(--duration-fast) var(--motion-ui);
+    }
+    @starting-style {
+      .bars i { scale: 1 .15; }
+      .shot :global(svg), .compare .kept, .compare .recycle, [data-score-count] span, [data-watermark] {
+        opacity: .4; translate: 0 calc(4px * var(--motion-distance));
+      }
+    }
+  }
 </style>

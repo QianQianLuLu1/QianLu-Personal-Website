@@ -1,14 +1,34 @@
-# 纤璐不会玩摄影 · 个人主页
+# 纤璐不会玩摄影 · 开源项目与摄影博客
 
-[中文站](https://www.qianqianlulu.cn/) · [English](https://www.qianqianlulu.cn/en/)　｜　[本地开发](#常用命令) · [后台接入](#管理后台接入) · [内容维护](#内容维护) · [部署](#部署)
+[中文站](https://www.qianqianlulu.cn/) · [English](https://www.qianqianlulu.cn/en/) · [本站源码](https://github.com/QianQianLuLu1/QianLu-Personal-Website)　｜　[本地开发](#常用命令) · [架构](#技术栈) · [内容维护](#内容维护) · [部署](#部署)
 
-纤璐不会玩摄影与本兮味的紫诏共同维护这个中英双语博客。这里有人像与城市夜景作品，也有《无限暖暖》PC 画质设置、故障排查和开源工具使用指南。
+纤璐不会玩摄影与本兮味的紫诏共同维护这个中英双语网站。在这里体验三款开源工具的交互示例，浏览摄影作品，查阅《无限暖暖》PC 指南。
 
 `Astro 7 SSR`　`Node.js ≥ 22.23.4`　`React 19`　`TypeScript`　`Tailwind CSS 4`
 
-![纤璐不会玩摄影的桌面首页，含摄影、最新文章和社交平台入口](docs/images/home.webp)
+## 开源项目
+
+[![首页开源项目展区，左侧是喵星图相册，右侧是瞬选灵眸选片和暖暖诊所模拟报告](docs/images/projects.webp)](https://www.qianqianlulu.cn/#tools)
+
+| 项目 | 站内体验 | 源码 | 正式版 |
+| --- | --- | --- | --- |
+| 喵星图 | [切换相册布局，查看原片参数](https://www.qianqianlulu.cn/tools/meowstarmap/) | [MeowStarMap](https://github.com/QianQianLuLu1/MeowStarMap) | [3.0.0 · Windows](https://github.com/QianQianLuLu1/MeowStarMap/releases/tag/MeowStarMap-3.0.0) |
+| 瞬选灵眸 | [比较连拍，试选一张做头像](https://www.qianqianlulu.cn/tools/flashgaze/#overview) | [FlashGaze](https://github.com/QianQianLuLu1/FlashGaze) | [0.3.0 · 摄影技能包](https://github.com/QianQianLuLu1/FlashGaze/releases/tag/skill-v0.3.0) |
+| 暖暖诊所 | [对照延迟、丢包率和帧率](https://www.qianqianlulu.cn/tools/nikki-doctor/#overview) | [Nikki Doctor](https://github.com/QianQianLuLu1/infinity-nikki-doctor) | [0.11.0 · 排障技能包](https://github.com/QianQianLuLu1/infinity-nikki-doctor/releases/tag/v0.11.0) |
+
+[更多 GitHub 项目](https://github.com/QianQianLuLu1?tab=repositories) · [维护工具资料](#新增开源工具) · [更新版本与下载链接](#维护更新日志)
 
 ## 站点一览
+
+<table>
+  <tr>
+    <td width="84%"><a href="docs/images/home.webp"><img src="docs/images/home.webp" alt="浅色桌面首页，主按钮进入开源项目，副按钮进入最新文章" width="100%"></a></td>
+    <td width="16%"><a href="docs/images/mobile.webp"><img src="docs/images/mobile.webp" alt="暗色手机首页的纵向项目列表与源码入口" width="100%"></a></td>
+  </tr>
+</table>
+
+<details>
+<summary>页面入口、关于页和双语内容维护</summary>
 
 简体中文使用根路径，英文使用 `/en/` 前缀。
 
@@ -16,20 +36,17 @@
 | --- | --- | --- |
 | [作品集](https://www.qianqianlulu.cn/gallery/) | 按题材筛选照片，查看大图和拍摄参数，分享单张作品 | [相册与拍摄资料](#作品集照片) |
 | [文章](https://www.qianqianlulu.cn/posts/) | 按年份、分类或标签找文章，跨语言搜索摄影笔记和计算机科普 | [中文稿与译文](#写文章) |
-| [开源工具](https://www.qianqianlulu.cn/tools/) | 查看喵星图、瞬选灵眸和暖暖诊所的使用指南、源码与更新日志 | [工具资料](#新增开源工具) |
+| [开源工具](https://www.qianqianlulu.cn/tools/) | 查看使用指南、安装步骤与版本记录 | [工具资料](#新增开源工具) |
 | [关于](https://www.qianqianlulu.cn/about/) | 认识两位维护者，找到摄影、文章和工具入口 | [站点与人物简介](#关于页) |
 | [留言板](https://www.qianqianlulu.cn/guestbook/) · [友链](https://www.qianqianlulu.cn/links/) | 给作者留言、评论文章或申请交换友链 | [公开表单](#浏览器请求) |
 
 ### 关于页
 
-点击首页的维护者卡片，可直接跳到对应的个人简介。「探索本站」提供摄影、文章与工具入口。下图是本地未接入相册时的浅色桌面版与深色手机版。
+从首页的维护者卡片可直达个人简介。关于页把项目入口放在摄影和文章之前。下面的本地预览未连接相册，摄影入口指向摄影手记。
 
-<table>
-  <tr>
-    <td width="82%"><a href="docs/images/about.webp"><img src="docs/images/about.webp" alt="桌面关于页的摄影、文章与开源工具导览" width="100%"></a></td>
-    <td width="18%"><a href="docs/images/mobile.webp"><img src="docs/images/mobile.webp" alt="手机关于页的纵向导览" width="100%"></a></td>
-  </tr>
-</table>
+![关于页的项目封面、摄影和文章导览](docs/images/about.webp)
+
+</details>
 
 ## 常用命令
 
@@ -40,7 +57,7 @@ npm ci
 npm run dev
 ```
 
-打开 [localhost:4321](http://localhost:4321/)。未设置 `ADMIN_API_BASE` 时可以浏览本地文章、英文译文和工具导览，图库与友链为空，侧栏隐藏站点汇总统计。浏览器单独读取 `PUBLIC_ADMIN_API_BASE`，未设置时默认向 `http://127.0.0.1:8787` 请求留言和页面访问量。可参考 [.env.example](.env.example) 在 `.env` 中分别设置两个地址，然后重启开发服务器。
+打开 [localhost:4321](http://localhost:4321/#tools) 即可预览项目、本地文章与译文。要接入图库、友链、留言和统计，按[管理后台接入](#管理后台接入)配置 [.env.example](.env.example) 中的地址并重启开发服务器。
 
 <details>
 <summary>检查、测试、构建与启动命令</summary>
@@ -67,7 +84,7 @@ npm run dev
 
 缺少 Playwright 浏览器时，可用 `npx playwright install chromium firefox webkit` 安装。[浏览器测试](scripts/browser/motion.test.mjs)使用本地 SSR、模拟图库与拦截的表单响应。已有最新构建时，可以直接执行 `node --test scripts/browser/motion.test.mjs`。环境变量 `BROWSER_ENGINE` 可设为 `chromium`、`firefox` 或 `webkit`，只运行指定引擎。触屏滑动使用 Chromium 的触控事件模拟。
 
-要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会同时加载[连续操作用例](scripts/browser/continuity.mjs)和[喵星图用例](scripts/browser/meow.mjs)，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢速图片和脚本、加载失败、浏览器返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。
+要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会加载[连续操作](scripts/browser/continuity.mjs)、[跨页导航](scripts/browser/navigation.mjs)、[搜索与表单](scripts/browser/feedback.mjs)和[喵星图](scripts/browser/meow.mjs)用例，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢图与脚本延迟、加载失败、浏览器前进和返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。Chromium 还会统计连续 20 次改词引发的布局次数，上限为 44 次。
 
 </details>
 
@@ -82,8 +99,9 @@ flowchart TD
     Posts -->|双语文章| Site["Astro 服务端渲染"]
     Posts --> Index["搜索索引、RSS 与站点地图"]
     Media["后台照片、友链与统计"] --> Site
-    Config["工具资料、人物与界面文案"] --> Site
+    Config["项目资料、版本记录与双语文案"] --> Site
     Site --> Reader["读者浏览器"]
+    Reader -->|按需加载| UI["React 图库与摄影之路"]
     Reader -->|留言、访问统计、友链申请| PublicAPI["后台公开接口"]
 ```
 
@@ -149,7 +167,7 @@ flowchart TD
 
 显式将 `PUBLIC_ADMIN_API_BASE` 设为空字符串时，留言和友链申请使用同源路径，浏览器跳过访问统计。
 
-- 文章下方与 `/guestbook/` 通过 `/api/site/comments` 读取和提交留言。文章目标为 `post:<translationKey>`。读取失败显示错误，成功且列表为空时显示空状态。提交返回 HTTP 201 后提示等待审核并清空正文。
+- 文章下方与 `/guestbook/` 通过 `/api/site/comments` 读取和提交留言。文章目标为 `post:<translationKey>`。读取失败可原地重试，成功且列表为空时显示空状态。提交返回 HTTP 201 后提示等待审核并清空所提交的正文，保留等待期间新写的内容。
 - 页面通过 `POST /api/site/views` 获取当前路径的访问量。增量请求成功后，浏览器尝试把路径记入 `sessionStorage`。同一会话再次读到该记录时，仍会请求计数并发送 `increment: false`。文章页用返回的 `views` 更新阅读量。
 - 友链表单向 `/api/site/friend-applications` 提交申请，字段和错误处理见[友情链接申请](#友情链接申请)。
 
@@ -290,7 +308,14 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 ### 新增开源工具
 
-在 [tools.ts](src/data/tools.ts) 中扩展 `Tool.slug` 和 `TOOLS`，填写中英文名称、仓库地址、封面、开发语言、许可证、运行平台、关键词、更新日志 `changes` 和双语 `content`。在 [ui.ts](src/i18n/ui.ts) 中补齐两种语言的 `about.projects`。可选字段 `website` 在工具卡片上增加官网入口，`updatedAt`（YYYY-MM-DD）记录工具资料的实际修改日期，供站点地图生成 `lastmod`。
+在 [tools.ts](src/data/tools.ts) 中扩展 `Tool.slug` 和 `TOOLS`，填写中英文名称、仓库地址、封面、开发语言、许可证、运行平台、关键词、更新日志 `changes` 和双语 `content`。在 [ui.ts](src/i18n/ui.ts) 中补齐两种语言的 `about.projects`。首页和关于页共用一句用途说明。可选字段 `website` 在工具卡片上增加官网入口，`updatedAt`（YYYY-MM-DD）记录工具资料的实际修改日期，供站点地图生成 `lastmod`。
+
+普通工具页的 `quickStart` 按顺序显示安装步骤，`standalone: true` 的命令收在折叠区。瞬选灵眸的技能包和独立 CLI 分开安装。暖暖诊所的通用包和平台包任选其一。旧教程保留对应的版本、命令和示例报告。
+
+| 示例 | 展示方式 | 数据来源 |
+| --- | --- | --- |
+| [连拍选片](src/components/SelectionPreview.astro) | 用原生单选切换两张样片，预览头像裁切 | 喵星图示例图库 |
+| [卡顿排查](src/components/NetworkReport.astro) | 在同一时间轴上对照三条 SVG 曲线 | 暖暖诊所 0.11.0 的[模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.11.0/evidence/quality-review/packet-loss.html) |
 
 重新构建后，主页、工具列表、详情页、侧栏、关于页、站点地图与 `/llms.txt` 使用这些数据。工具详情页输出 `SoftwareApplication` 结构化数据。
 
@@ -303,13 +328,13 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | `development` | 已公开源码但未发布，排在最前，链接到对应源码变更，省略发布日期 |
 | `stable` | 有正式安装包的发行页，填写实际发布日期 `date` |
 | `beta` | 预发布版本，填写日期并链接到对应预发布记录 |
-| `history` | 仓库日志中的历史版本，填写日志日期，无正式下载入口 |
+| `history` | 历史版本或源码快照，填写日志日期或对应提交日期，无正式下载入口 |
 
 更新日志按数组顺序显示，首条默认展开。开发记录在前，带日期的记录按日期倒序排列。工具卡可直达 `/tools/<slug>/#changelog` 和对应的英文页面。
 
 工具卡、侧栏、详情页和结构化数据采用列表中第一条 `stable` 记录，没有正式版时采用首条记录。普通工具详情页仅在有正式版时显示下载按钮，否则链接到快速开始。喵星图专用首屏直接链接到所选记录的 `url`。结构化数据始终写入版本号，仅正式版包含 `downloadUrl`。
 
-发版时同步核对快速开始中的包名、安装说明和双语摘要。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
+发版时同步核对快速开始中的包名、安装说明、双语摘要和[项目表](#开源项目)。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
 
 ### 维护喵星图图文导览
 
@@ -331,19 +356,20 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 `/links/` 和 `/en/links/` 展示本站名称、地址、简介、头像及申请表。侧栏和页脚均有入口。页面提示申请人先在自己的网站上添加本站链接。前端校验表单字段，申请由管理后台审核。
 
 - [表单](src/components/FriendLinkApplication.astro)要求提供站点名称（最多 80 个字符）和 HTTP 或 HTTPS 地址（最多 500 个字符）。可选的简介最多 300 个字符，头像地址最多 500 个字符，支持 HTTP、HTTPS 或以单个 `/` 开头的站内路径。表单还包含隐藏的蜜罐字段。
-- 提交返回 HTTP 201 后清空表单并提示等待审核。其他响应优先展示后台提供的 `error.message`，缺失或网络错误时显示通用失败提示。
+- 提交返回 HTTP 201 后提示等待审核。若请求期间未修改表单，清空已提交的字段，否则保留新草稿。其他响应优先展示后台提供的 `error.message`，缺失或网络错误时显示通用失败提示。
 - 审核通过并进入后台友链列表后，待服务端缓存刷新即可在友链页、侧栏与 RSS 中看到更新。
 
 </details>
 
 ## 页面结构与主题
 
-首页在首屏下方依次展示最新文章、作品预览、摄影之路、开源工具和两位维护者的简介。浅色和深色主题共用同一套布局，系统启用「减少动态效果」时页面保留选中、焦点和文字反馈。
+首页依次展示品牌首屏、[开源项目](src/components/ProjectShowcase.astro)、最新文章、作品预览、摄影之路和两位维护者的简介。浅色和深色主题共用布局，启用「减少动态效果」时仍保留选中、焦点和文字反馈。
 
 <details>
 <summary>首页导航、侧栏、维护者资料与主题</summary>
 
-- 首屏主按钮在有图时进入当前语言的作品集，无图时定位到 `#journey`。副按钮定位到 `#latest-posts`，无文章时隐藏。首屏保留五个社交入口。
+- 首屏主按钮始终定位到 `#tools`。副按钮定位到 `#latest-posts`，无文章时隐藏。首屏保留五个社交入口。
+- 项目封面与标题进入当前语言的详情页，源码和官网分别提供独立外链。[本站仓库](src/data/site.ts)和[作者 GitHub](src/data/social.ts)的链接位于展区底部。首页与关于页的侧栏省去重复工具清单。
 - 首页展示最新三篇文章和最多八张作品，无图时省略预览。桌面端在文章右侧显示博主资料，其他信息可展开，移动端默认收起侧栏。
 - [喵星图官网](https://meow.qianqianlulu.cn) 位于工具卡片与关于页。页脚包含友链、RSS、站点地图与 [晋ICP备2025053470号-4](https://beian.miit.gov.cn/)。
 - `src/styles/portfolio.css` 提供 air 配色、字体、渐变、圆角、阴影、毛玻璃与响应式断点。`global.css` 把博客原有的表单、Markdown、目录和阅读辅助样式映射到同一套变量。主题沿用 `qianlu.theme` 和 `html.dark`，首帧前应用用户偏好。
@@ -358,7 +384,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | --- | --- | --- |
 | 摄影 | 首张作品作封面，链接到作品集。浏览器加载首图失败时改用主题背景，链接不变 | 服务端未取得有效作品时，使用主题背景，链接到最新摄影文章。没有摄影文章时定位到首页摄影之路（`#journey`） |
 | 文章 | 推荐最新的计算机科普文章，显示分类和阅读时长 | 改用最新文章。没有文章时链接到文章列表 |
-| 开源工具 | 从 `TOOLS` 读取各工具的名称和封面 | 始终链接到工具列表 |
+| 开源工具 | 从 `TOOLS` 读取封面，三张卡分别前往喵星图官网、瞬选灵眸仓库和暖暖诊所详情页 | 「全部工具」始终链接到当前语言的工具列表 |
 
 </details>
 
@@ -375,10 +401,13 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | 面板开合、跨页共享元素 | 240 / 340 毫秒 |
 | 图片细节、首屏编排 | 480 / 600 毫秒 |
 
-- **控件与导航**　[共享样式](src/styles/motion.css)和[按压事件](src/components/portfolio/lib/press.ts)覆盖原生控件、React 组件和动态按钮。整卡链接保留辅助操作独立的点击区域。支持跨文档 View Transitions 的浏览器按实际入口衔接标题、封面和照片。普通锚点与浏览器返回保留原生定位，长目录仅滚动自身。
-- **首屏与阅读**　首屏用 CSS 编排标题和操作区。桌面端优先使用 CSS 滚动时间线，精细指针环境缺少支持时才加载 GSAP 和 ScrollTrigger。背景可手动暂停，页面隐藏、首屏离屏或打开弹窗时暂停装饰动画。Canvas 光斑停稳后停止请求帧。[滚动入场](src/lib/scrollEntrance.ts)只作用于首次从下缘进入的区块标题和摄影之路图示，正文列表保持可读。
-- **面板与搜索**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。搜索在输入法确认后更新，退场结果立即退出键盘导航。复制和表单提交预留状态文字空间，等待期间拦截重复操作。
-- **图片与手势**　图库用 Framer Motion 处理筛选、翻页和拖动回弹。保留的照片按新旧位置过渡，远距离换位就地淡入。搜索和两类图片预览使用原生 `dialog`。灯箱序号和地址即时响应，照片、标题及参数在解码后同步切换。[截图切换](src/components/meow/choices.ts)保留上一张可见画面，解码完成或改选时清理临时层和监听器。
+- **控件与导航**　[共享样式](src/styles/motion.css)和[按压事件](src/components/portfolio/lib/press.ts)覆盖原生控件、React 组件和动态按钮。整卡链接保留辅助操作独立的点击区域。导航标记跟随指针和键盘焦点，当前栏目由 `aria-current` 标明。
+- **跨页衔接**　[导航脚本](src/lib/navigation-motion.js)在文档头部运行。支持跨文档 View Transitions 时，[转场样式](src/styles/navigation-motion.css)区分栏目、语言、详情往返和照片。普通导航与锚点无需等待页脚。存在共享入口时，最多为流式正文预留 150 毫秒。标签页的 `qianlu.openers` 最多保留八条入口记录，包含历史键、目标路径、入口序号和封面、搜索标记，不记录搜索词。
+- **首屏与阅读**　标题周围的取景框收拢一次。桌面端优先使用 CSS 滚动时间线，精细指针环境缺少支持时才加载 GSAP 和 ScrollTrigger。背景可手动暂停，页面隐藏、首屏离屏或打开弹窗时暂停装饰动画。Canvas 光斑停稳后停止请求帧。[滚动入场](src/lib/scrollEntrance.ts)只作用于首次从下缘进入的区块标题和摄影之路图示与配图。锚点、回退保留原生定位，长目录仅滚动自身。
+- **面板与列表**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。搜索、图库和专题样片共用 FLIP 重排。用 `capturePositions` 记录可见位置，更新 DOM 后调用 `moveRetained` 批量测量和移动保留项。超过半个可视区域的位移改为就地淡入。
+- **搜索与表单**　搜索在输入法确认后更新，退场结果立即退出键盘导航。键盘和点击使用同一结果链接。复制和提交状态预留文字空间，等待期间拦截重复操作。[表单反馈](src/lib/formFeedback.ts)将错误提示放在对应字段旁，读屏使用固定的状态区。关闭 JavaScript 时，公开表单改为显示使用说明。
+- **图片与手势**　图库用 Framer Motion 处理筛选、翻页和拖动回弹。搜索和两类图片预览使用原生 `dialog`。灯箱序号和地址即时响应，照片、标题及参数在解码后同步切换。[图片开合](src/components/portfolio/lib/photo-motion.ts)按缩略图实际裁切范围和圆角还原取景，旋转设备时结束旧坐标上的动画。
+- **喵星图演示**　[选项切换](src/components/meow/choices.ts)保留原生单选和键盘行为。通过 `data-ms-selector` 和 `aria-controls` 关联局部选项和预览。切换截图、地图点位和剪辑时间时，上一张画面保留到新图就绪，连续改选或关闭外层时清理临时层与监听器。
 - **降级**　系统启用“减少动态效果”时，正在进行的交互直接落到目标状态，选中、焦点和文字反馈仍然可见。未加载 JavaScript 时，服务端正文、链接、单选示例与原生折叠菜单仍可操作。
 
 </details>
@@ -514,5 +543,6 @@ location / {
 ## 素材与署名
 
 - **视觉组件**　组件与样式复用自 [Xianlu-s-Personal-Webpage 的 qianlu-portfolio](https://github.com/QianQianLuLu1/Xianlu-s-Personal-Webpage/tree/cf48d1b/qianlu-portfolio)，保留 [MIT 授权与版权声明](LICENSE-Xianlu-s-Personal-Webpage)。[组件](src/components/portfolio/)随本仓库提供，构建无需额外检出参考项目。导航、工具卡片和详情模板由 Astro 渲染。
-- **暖暖诊所**　封面来自 [v0.6.1 画质模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/quality-balanced.html) 的普通模式画面，保留了模拟数据标识及 [MIT 许可](public/projects/nikki-doctor-LICENSE.txt)。
+- **暖暖诊所**　封面来自 [v0.6.1 画质模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/quality-balanced.html) 的普通模式画面，保留了模拟数据标识及 [MIT 许可](public/projects/nikki-doctor-LICENSE.txt)。详情页三条曲线使用 [v0.11.0 丢包模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.11.0/evidence/quality-review/packet-loss.html) 中故障前 30 秒的 16 组读数。
+- **瞬选灵眸**　头像裁切预览复用喵星图示例图库中的两张样片，浏览器只切换示例画面。
 - **喵星图**　[预览素材](public/projects/meowstarmap/)和[封面](public/projects/nikki-cover.webp)取自项目方提供的《喵星图-独立版.html》中的 3.0.1 预览界面、图标和示例图库。原文档和脚本不随站点发布。《无限暖暖》游戏画面版权归叠纸游戏等相应权利人所有。工具页按显示尺寸加载 WebP，放大时使用大图。材质预览、导出命名和插件使用场景是站内示例，不读写访客的图库。

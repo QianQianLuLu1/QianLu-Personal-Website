@@ -2,6 +2,7 @@
 title: "着色器缓存是什么？为什么清理后反而更卡了？"
 description: "清理缓存后第一次进城更卡，第二次又顺了。了解着色器编译的开销，分清什么时候只看占用、什么时候值得备份和清理。"
 pubDate: 2026-12-27
+updatedDate: 2026-12-30
 lang: zh
 translationKey: 'nikki-shader-cache'
 category: '计算机科普'
@@ -30,11 +31,11 @@ DirectX 和显卡驱动的通用缓存可能由多个程序共用。清理后，
 
 ## 只想看占用时，停在预览就好
 
-在[暖暖诊所](/tools/nikki-doctor/) v0.6.1 里，可以把范围说得很具体。
+下文的模拟报告来自暖暖诊所 v0.6.1。在[暖暖诊所](/tools/nikki-doctor/) v0.11.0 中也可以只看占用，清理或恢复前仍需分两次确认。
 
 > 请只看 DirectX 着色器缓存有多少文件、占用多少空间。先列清单，不清理，也不处理其他目录。
 
-对照[只读模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/cache-readonly.html)，看清这一轮列出的目录和操作。报告里的按钮只复制文字，是否把确认语发回对话由你决定。这里用的是模拟数据，实际清单以你电脑上的读数为准。
+对照[只读模拟报告](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/cache-readonly.html)，看清这一轮列出的目录和操作。报告里的按钮只复制文字，是否把确认语发回对话由你决定。实际清单以你电脑上的读数为准。
 
 ## 确实要清理时，给自己留一条退路
 

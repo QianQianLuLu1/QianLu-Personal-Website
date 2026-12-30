@@ -138,12 +138,16 @@ const linkClass = [
   if (nav && marker) {
     const current = marker.parentElement!;
     const fine = matchMedia('(hover: hover) and (pointer: fine)');
-    const reset = () => marker.style.removeProperty('--nav-offset');
+    const reset = () => {
+      marker.style.removeProperty('--nav-offset');
+      marker.style.removeProperty('--nav-scale');
+    };
     const pointTo = (target: EventTarget | null) => {
       const link = target instanceof Element ? target.closest('a') : null;
       if (!link || link === current || !nav.contains(link)) return reset();
       const delta = link.offsetLeft - current.offsetLeft + (link.offsetWidth - current.offsetWidth) / 2;
       marker.style.setProperty('--nav-offset', delta + 'px');
+      marker.style.setProperty('--nav-scale', String(Math.min(1.75, Math.max(1, link.offsetWidth / 52))));
     };
     nav.dataset.tracked = '';
     nav.addEventListener('pointerover', event => {
@@ -154,6 +158,8 @@ const linkClass = [
     nav.addEventListener('focusout', event => pointTo(event.relatedTarget));
     window.addEventListener('blur', reset);
     window.addEventListener('resize', reset);
+    document.fonts?.ready.then(() => pointTo(nav.querySelector('a:focus-visible') ??
+      (fine.matches ? nav.querySelector('a:hover') : null)));
     window.addEventListener('pagehide', reset);
     fine.addEventListener('change', reset);
   }
@@ -231,6 +237,10 @@ const linkClass = [
       });
     });
     reduce.addEventListener('change', () => transition?.skipTransition());
+    window.addEventListener('pagehide', () => {
+      transition?.skipTransition();
+      delete root.dataset.themeChanging;
+    });
     window.addEventListener('pageshow', event => {
       if (!event.persisted) return;
       try {

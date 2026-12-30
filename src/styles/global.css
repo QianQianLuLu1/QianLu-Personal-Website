@@ -111,11 +111,10 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
 
 /* 字体到达时只排版视口附近的正文。锚点、刷新和历史恢复需要准确的区块高度。 */
 @media screen {
-  :root[data-fresh] #home-content:not(:has(:target)) > :is(#journey, #tools, #about) {
+  :root[data-fresh] #home-content:not(:has(:target)) > :is(#journey, #about) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--section-estimate, 50rem);
   }
-  #home-content > #tools { --section-estimate: 90rem; }
 }
 
 .site-header[data-overlay="false"][data-scrolled="false"] { background-color: inherit; }
@@ -127,20 +126,23 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
 
 .site-header {
   transition: background-color var(--duration-base) var(--motion-ui),
-    box-shadow var(--duration-base) var(--motion-ui), translate var(--duration-base) var(--motion-ui);
+    box-shadow var(--duration-base) var(--motion-ui), translate var(--duration-base) var(--motion-enter);
 }
 .site-header[data-scrolled="true"] {
   background-color: color-mix(in oklab, var(--surface) 88%, transparent);
   box-shadow: var(--elev-1);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  translate: 0 -8px;
+  translate: 0 calc(-8px * var(--motion-distance));
 }
 .site-header-bar {
-  transition: translate var(--duration-base) var(--motion-ui);
+  transition: translate var(--duration-base) var(--motion-enter);
 }
-.site-header[data-scrolled="true"] .site-header-bar { translate: 0 4px; }
-.site-header-bar > a { transition: color var(--duration-fast), opacity var(--duration-fast); }
+.site-header[data-scrolled="true"] .site-header-bar { translate: 0 calc(4px * var(--motion-distance)); }
+.site-header-bar > a {
+  transition: color var(--duration-fast), opacity var(--duration-fast),
+    translate var(--duration-fast) var(--motion-ui), scale var(--duration-fast) var(--motion-ui);
+}
 .site-nav { position: relative; }
 .site-nav a { display: inline-flex; align-items: center; white-space: nowrap; }
 .site-header [aria-current="page"] { color: var(--accent); }
@@ -164,7 +166,8 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
   .site-nav .nav-marker {
     pointer-events: none;
     translate: var(--nav-offset, 0px) 0;
-    transition: translate var(--duration-base) var(--motion-enter);
+    scale: var(--nav-scale, 1) 1;
+    transition: translate var(--duration-base) var(--motion-enter), scale var(--duration-base) var(--motion-ui);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -172,7 +175,7 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
 }
 .mobile-menu nav.glass-tier2 {
   max-height: calc(100dvh - 6rem);
-  transform-origin: center top;
+  transform-origin: calc(100% - 1.5rem) top;
   overscroll-behavior: contain;
   background-color: var(--brand-cream);
 }
@@ -193,6 +196,7 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
   opacity: 0;
   transform: rotate(-35deg) scale(.65);
 }
+.dark #theme-toggle .theme-sun { transform: rotate(42deg) scale(.6); }
 @media (prefers-reduced-motion: reduce) {
   .site-header[data-scrolled="true"], .site-header[data-scrolled="true"] .site-header-bar { translate: none; }
 }
@@ -214,21 +218,49 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
     animation: hero-settle var(--duration-slow) var(--motion-enter) calc(var(--order, 0) * var(--duration-step)) backwards;
   }
   :root[data-intro] .hero-content > h1 {
+    position: relative;
     animation-name: hero-focus;
+  }
+  /* 四个细角向标题收拢一次，正文从首帧即可阅读。 */
+  :root[data-intro] .hero-content > h1::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: -.1em -.08em;
+    --stroke: linear-gradient(var(--ink) 0 0);
+    --edge: clamp(9px, .18em, 16px);
+    background:
+      var(--stroke) left top, var(--stroke) right top, var(--stroke) left bottom, var(--stroke) right bottom,
+      var(--stroke) left top, var(--stroke) right top, var(--stroke) left bottom, var(--stroke) right bottom;
+    background-size: var(--edge) 1px, var(--edge) 1px, var(--edge) 1px, var(--edge) 1px,
+      1px var(--edge), 1px var(--edge), 1px var(--edge), 1px var(--edge);
+    background-repeat: no-repeat;
+    opacity: 0;
+    animation: focus-guides calc(var(--duration-slow) + var(--duration-fast)) var(--motion-swap);
+  }
+  @keyframes focus-guides {
+    from { opacity: 0; scale: 1.035 1.18; }
+    32% { opacity: .36; }
+    62% { opacity: .24; scale: 1; }
+    to { opacity: 0; scale: 1; }
   }
   .hero-content > .hero-badge { --order: 1; }
   .hero-content > p { --order: 2; }
   .hero-content > p + p { --order: 3; }
   .hero-content > .hero-actions { --order: 4; }
   .hero-content > nav { --order: 5; }
+  :root[data-intro] .hero-actions > a:last-child:not(:first-child) > svg {
+    animation: cue-next var(--duration-image) var(--motion-swap) var(--duration-travel);
+  }
+  @keyframes cue-next { 50% { translate: calc(3px * var(--motion-distance)) 0; } }
   :root[data-intro] .hero-backdrop > :has(> .float-ring) {
     animation: hero-frame var(--duration-slow) var(--motion-enter) var(--duration-step) backwards;
   }
   @keyframes hero-frame {
-    from { opacity: .45; transform: scale(1.035); }
+    from { opacity: .42; transform: scale(1.055) rotate(-2deg); }
   }
   @keyframes hero-focus {
-    from { opacity: .68; transform: translateY(calc(7px * var(--motion-distance))) scale(.986); }
+    from { opacity: .72; transform: translateY(calc(6px * var(--motion-distance))) scale(1.022); }
     to { opacity: 1; transform: none; }
   }
   @keyframes hero-settle {
@@ -238,7 +270,7 @@ body:has(.gallery-page) { background-color: var(--surface-muted); }
   :root[data-intro] .hero-stage > a svg {
     animation: scroll-hint var(--duration-image) var(--motion-swap) var(--duration-travel);
   }
-  @keyframes scroll-hint { 45% { translate: 0 4px; } }
+  @keyframes scroll-hint { 45% { translate: 0 calc(4px * var(--motion-distance)); } }
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   @supports (view-timeline-name: --hero-exit) and (animation-range: exit-crossing 0% exit-crossing 100%) {
@@ -331,6 +363,8 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
 .gallery-filter[aria-pressed="true"] > :not([aria-hidden]) { position: relative; }
 
 .photo-dialog { --dim: .74; }
+/* 只隐藏像素，原按钮继续占位并保留返回焦点。 */
+[data-photo-source] > :is(img, picture, [data-slot="photo-fade"]) { visibility: hidden; }
 .photo-dialog[data-closing]::backdrop { transition-duration: var(--duration-base); }
 .photo-dialog[data-closing] .photo-viewer > :not(.viewer-image) { opacity: 0; }
 .photo-viewer {
@@ -368,6 +402,14 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   place-items: center;
 }
 .viewer-title { animation: show-status var(--duration-fast) var(--motion-enter); }
+.viewer-position > span { display: inline-block; }
+.viewer-position > [data-step="1"], .viewer-position > [data-step="-1"] {
+  animation: position-step var(--duration-fast) var(--motion-enter);
+}
+.viewer-position > [data-step="-1"] { --direction: -1; }
+@keyframes position-step {
+  from { opacity: .5; translate: calc(5px * var(--direction, 1) * var(--motion-distance)) 0; }
+}
 .viewer-layer {
   width: 100%;
   height: 100%;
@@ -412,7 +454,9 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   visibility: hidden;
   opacity: 0;
   translate: 0 calc(8px * var(--motion-distance));
+  transition-duration: var(--duration-exit);
 }
+.photo-dialog[data-closing] .viewer-details { opacity: 0; transition-duration: var(--duration-press); }
 .viewer-close svg { pointer-events: none; }
 .viewer-close:active { background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) {
@@ -460,7 +504,7 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
 .post-banner-desc { color: var(--ink-soft); font-size: 1.125rem; line-height: 1.6; }
 .post-banner-meta { color: var(--ink-soft); }
 
-.about-banner-person, .about-social-link, .about-project-card, .about-link-btn {
+.about-banner-person, .about-social-link, .about-link-btn {
   display: inline-flex;
   max-width: 100%;
   align-items: center;
@@ -472,16 +516,9 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
   box-shadow: none;
   font-size: 0.875rem;
 }
-.about-social-link, .about-project-card { width: 100%; }
-.about-project-card { border-radius: 24px; padding: 0.875rem; }
-.about-project-cover {
-  width: clamp(4rem, 7vw, 6rem);
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 12px;
-}
+.about-social-link { width: 100%; }
 .about-banner-person { padding: 0.35rem 1rem 0.35rem 0.35rem; text-align: start; }
-.about-banner-person:hover, .about-link-btn:hover, .about-social-link:hover, .about-project-card:hover {
+.about-banner-person:hover, .about-link-btn:hover, .about-social-link:hover {
   background-color: var(--surface-muted);
   border-color: var(--line-strong);
 }
@@ -495,6 +532,12 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
 .about-person-card:target {
   border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
   box-shadow: 0 0 0 4px var(--accent-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .about-person-card:target [data-person-avatar] {
+    animation: portrait-settle var(--duration-image) var(--motion-enter);
+  }
+  @keyframes portrait-settle { from { scale: .96; opacity: .78; } }
 }
 .about-role-pill { background-color: var(--accent-soft); color: var(--accent); border-color: transparent; }
 
@@ -757,7 +800,7 @@ html:is([data-backgrounded], :has(.site-dialog[open])) [data-slot="skeleton"] {
     text-decoration-color var(--duration-fast) var(--motion-ui);
 }
 
-.prose a:hover {
+.prose a:is(:hover, :focus-visible, :active) {
   color: var(--accent-hover);
   background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   text-decoration-color: currentColor;
@@ -1014,6 +1057,16 @@ button[aria-busy] .copy-icons::after {
   border-radius: 50%;
   animation: submitting .8s linear infinite;
 }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.copyright-copy-btn, .code-copy-btn)[data-copied] > span:last-child {
+    animation: show-status var(--duration-fast) var(--motion-enter);
+  }
+  button[data-copied="true"] .copy-icons svg:nth-child(2) path {
+    stroke-dasharray: 24;
+    animation: copy-confirm var(--duration-base) var(--motion-enter);
+  }
+  @keyframes copy-confirm { from { stroke-dashoffset: 24; } }
+}
 .code-copy-btn[data-copied="false"] { color: #ffb3b3; border-color: currentColor; }
 .copyright-copy-btn[data-copied="false"] { color: var(--form-error); border-color: currentColor; }
 
@@ -1246,6 +1299,42 @@ button[aria-busy] .copy-icons::after {
   list-style: none;
 }
 
+[data-tool-pills] a {
+  position: relative;
+  transition: background-color var(--duration-fast) var(--motion-ui), border-color var(--duration-fast),
+    color var(--duration-fast), scale var(--duration-fast) var(--motion-ui), translate var(--duration-fast) var(--motion-ui);
+}
+.tool-section-marker {
+  position: absolute;
+  bottom: -.37rem;
+  left: calc(50% - .6rem);
+  width: 1.2rem;
+  height: 2px;
+  border-radius: 1rem;
+  background: var(--accent);
+  pointer-events: none;
+}
+/* 沿用正文已有的标题装饰，锚点定位不移动排版。 */
+.prose :is(h2,h3):target::before { color: var(--accent-hover); }
+[data-tool-detail] section:target > h2 > span:first-child {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prose :is(h2,h3):target::after {
+    transform-origin: left;
+    animation: mark-heading var(--duration-slow) var(--motion-enter) var(--duration-base) backwards;
+  }
+  @keyframes mark-heading {
+    from { scale: .45 1; }
+    55% { scale: 1.4 1; }
+    to { scale: 1; }
+  }
+  [data-tool-detail] section > h2 > span:first-child {
+    transition: background-color var(--duration-base), color var(--duration-base);
+  }
+}
+
 .toc-item {
   margin: 0;
   padding: 0;
@@ -1372,7 +1461,7 @@ button[aria-busy] .copy-icons::after {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(10px) scale(0.96);
+  transform: translateY(calc(10px * var(--motion-distance))) scale(0.96);
   transition-property: opacity, transform, visibility, border-color, color, box-shadow;
   transition-duration: var(--duration-base);
   transition-timing-function: var(--motion-ui);
@@ -1388,7 +1477,9 @@ button[aria-busy] .copy-icons::after {
   visibility: visible;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+  transition-timing-function: var(--motion-enter);
 }
+.back-to-top[data-visible="false"] { transition-duration: var(--duration-exit); }
 
 @media (hover: hover) and (pointer: fine) {
   .back-to-top:hover {

@@ -2,6 +2,7 @@
 title: "Did Infinity Nikki crash, freeze, or go black?"
 description: "What happened to the window is a useful clue. Match an incident to the Windows event log, read a simulated Nikki Doctor report, and make one change you can test."
 pubDate: 2026-12-27
+updatedDate: 2026-12-30
 lang: en
 translationKey: 'nikki-pc-troubleshooting'
 category: 'Computer Guides'
@@ -33,7 +34,7 @@ In this [simulated hang report from Nikki Doctor v0.6.1](https://github.com/Qian
 
 ## A useful first question
 
-After enabling [Nikki Doctor](/en/tools/nikki-doctor/) on the Windows PC where you play, try this prompt.
+Enable [Nikki Doctor](/en/tools/nikki-doctor/) on your gaming PC. If you forget the time, v0.11.0 lets you pick an incident from recent records. If you remember it, try this prompt.
 
 > At about 8:15 pm I changed outfits in Florawish. Windows said the game was not responding, but I could still hear music. After two minutes I ended the task. Please do a read-only check. Match the game logs to Windows events and separate what you can confirm from what you still need.
 

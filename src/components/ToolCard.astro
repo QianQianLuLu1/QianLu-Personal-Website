@@ -41,8 +41,9 @@ const href = localizePath(`/tools/${tool.slug}/`, lang);
     <div class="flex min-w-0 flex-col justify-center">
       <div class="flex flex-col space-y-1.5 p-6">
         <div class="mb-2 flex flex-wrap items-baseline gap-2">
-          <Heading data-preview-title class="group-hover:text-clay text-2xl leading-tight font-semibold tracking-tight transition-colors">
-            {tool.name}{' '}<span lang="en">{tool.englishName}</span>
+          <Heading class="group-hover:text-clay text-2xl leading-tight font-semibold tracking-tight transition-colors">
+            <span class="inline-block" lang="zh-CN" data-preview-title={lang === 'zh' || undefined}>{tool.name}</span>{' '}
+            <span class="inline-block" lang="en" data-preview-title={lang === 'en' || undefined}>{tool.englishName}</span>
           </Heading>
           <span class={cn(badgeVariants({ variant: 'secondary' }), 'gap-1.5')}>
             v{version.version} · {t.tools.status[version.status]}

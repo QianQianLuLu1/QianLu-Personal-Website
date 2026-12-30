@@ -26,33 +26,42 @@ export function keepPreview(layer: HTMLElement, opener: HTMLElement | null) {
 
 // object-fit: contain 的实际像素范围和缩略图的 cover 裁切不同。
 // 以照片为中心做等比缩放，用裁切还原缩略图的取景范围。
-function thumbnailPose(frame: HTMLElement, source: string | HTMLElement): Keyframe | undefined {
+function thumbnailPose(frame: HTMLElement, source: string | HTMLElement) {
   const thumbnail = typeof source === 'string' ? document.querySelector<HTMLElement>(
     '[data-photo-id="' + CSS.escape(source) + '"] [data-slot="photo-frame"]'
   ) : source;
   const image = thumbnail?.querySelector('img');
-  if (!thumbnail || !image?.naturalWidth) return;
+  if (!thumbnail || !image?.naturalWidth || thumbnail.closest('[inert]')) return;
   const thumb = thumbnail.getBoundingClientRect();
   if (!thumb.width || !thumb.height || thumb.bottom <= 0 || thumb.top >= innerHeight ||
       thumb.right <= 0 || thumb.left >= innerWidth) return;
   const box = frame.getBoundingClientRect();
   if (!box.width || !box.height) return;
   const fit = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-  const scale = Math.max(thumb.width / image.naturalWidth, thumb.height / image.naturalHeight) / fit;
+  // 悬停时原图会在裁切框内放大。起始像素以实际图层为准，裁切仍以外框为准。
+  const pixels = image.getBoundingClientRect();
+  const scale = Math.max(pixels.width / image.naturalWidth, pixels.height / image.naturalHeight) / fit;
+  if (!scale) return;
   const x = thumb.left - box.left + (thumb.width - box.width) / 2;
   const y = thumb.top - box.top + (thumb.height - box.height) / 2;
   const insetX = Math.max(0, (box.width - thumb.width / scale) / 2);
   const insetY = Math.max(0, (box.height - thumb.height / scale) / 2);
-  const radius = parseFloat(getComputedStyle(thumbnail).borderRadius) ||
-    parseFloat(getComputedStyle(frame).borderRadius) || 0;
+  const edge = thumbnail.closest('button, [data-screenshot]') ?? thumbnail;
+  const radius = parseFloat(getComputedStyle(edge).borderTopLeftRadius) || 0;
   return {
-    opacity: 1,
-    transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')',
-    clipPath: 'inset(' + insetY + 'px ' + insetX + 'px round ' + radius / scale + 'px)',
+    thumbnail,
+    pose: {
+      opacity: 1,
+      transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')',
+      clipPath: 'inset(' + insetY + 'px ' + insetX + 'px round ' + radius / scale + 'px)',
+    },
   };
 }
 
+const releaseSource = new WeakMap<HTMLElement, () => void>();
+
 export function stopPhotoMotion(panel: HTMLElement) {
+  releaseSource.get(panel)?.();
   for (const child of panel.children) stopPanel(child as HTMLElement);
   panel.removeAttribute('data-moving');
 }
@@ -64,19 +73,35 @@ export function movePhoto(panel: HTMLElement, source: string | HTMLElement | nul
   const current = { opacity: style.opacity, transform: style.transform, clipPath: style.clipPath };
   const rest = { opacity: 1, transform: 'none', clipPath: 'inset(0px round ' + style.borderRadius + ')' };
   stopPanel(frame);
-  const target = source && thumbnailPose(frame, source);
-  const away = target || { opacity: 0, transform: 'scale(.985)', clipPath: rest.clipPath };
+  releaseSource.get(panel)?.();
+  const target = source ? thumbnailPose(frame, source) : undefined;
+  const away = target?.pose ?? { opacity: 0, transform: 'scale(.985)', clipPath: rest.clipPath };
   const ms = open ? (target ? duration.travel : duration.base) : (target ? duration.base : duration.exit);
+  // 同一张图只显示一个副本。旋转设备后旧坐标失效，直接提交最终布局。
+  const finish = () => {
+    stopPhotoMotion(panel);
+    done?.();
+  };
+  if (target) {
+    target.thumbnail.dataset.photoSource = '';
+    window.addEventListener('resize', finish, { once: true });
+    releaseSource.set(panel, () => {
+      window.removeEventListener('resize', finish);
+      delete target.thumbnail.dataset.photoSource;
+      releaseSource.delete(panel);
+    });
+  }
   panel.setAttribute('data-moving', '');
   for (const control of panel.children) {
     if (control === frame) continue;
-    const initial = interrupted ? getComputedStyle(control).opacity : Number(!open);
-    playFrames(control as HTMLElement, [{ opacity: initial }, { opacity: Number(open) }],
+    // 工具栏和关闭按钮从首帧即可命中。只让外框稍晚于照片显现。
+    const opacity = interrupted ? getComputedStyle(control).opacity : Number(!open);
+    const frames: Keyframe[] = open && target && !interrupted
+      ? [{ opacity: 0 }, { opacity: 0, offset: .23 }, { opacity: 1 }]
+      : [{ opacity }, { opacity: Number(open) }];
+    playFrames(control as HTMLElement, frames,
       open ? duration.base : duration.exit, 'ui');
   }
   playFrames(frame, [interrupted ? current : (open ? away : rest), open ? rest : away],
-    ms, open ? 'enter' : 'swap', () => {
-      panel.removeAttribute('data-moving');
-      done?.();
-    });
+    ms, open ? 'enter' : 'swap', finish);
 }

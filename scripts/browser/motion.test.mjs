@@ -5,6 +5,8 @@ import { startSsrServer } from '../lib/ssr-server.mjs'
 import { galleryFixture } from './gallery.mjs'
 import { meowTests } from './meow.mjs'
 import { continuityTests } from './continuity.mjs'
+import { navigationTests } from './navigation.mjs'
+import { feedbackTests } from './feedback.mjs'
 
 let site, gallery
 before(async () => {
@@ -60,6 +62,8 @@ for (const engine of engines) {
 
     meowTests(visit)
     continuityTests(visit, () => gallery.baseUrl, engine.name())
+    navigationTests(visit, engine.name())
+    feedbackTests(visit, engine.name())
 
     test('搜索结果存在时，键盘仍能关闭、立即重开并正确还原焦点与滚动', async t => {
       const page = await visit(t, '/posts/')
@@ -191,7 +195,7 @@ for (const engine of engines) {
       assert.equal(await page.evaluate(() => localStorage.getItem('qianlu.theme')), 'light')
     })
 
-    test('React 加载失败时首屏标题在 HTML 就绪时可见，主按钮能定位到摄影之路', async t => {
+    test('React 加载失败时标题在 HTML 就绪时可见，主按钮能定位到三个开源项目', async t => {
       const page = await visit(t, '/', {}, async page => {
         await page.route('**/*.js', route => route.abort())
         await page.addInitScript(() => {
@@ -204,8 +208,83 @@ for (const engine of engines) {
       })
       assert.ok(await page.evaluate(() => window.titleVisible))
       await page.locator('.hero-btn-primary').click()
-      assert.equal(new URL(page.url()).hash, '#journey')
+      assert.equal(new URL(page.url()).hash, '#tools')
+      assert.equal(await page.locator('#tools article[data-project] .primary-link').count(), 3)
       assert.equal(await page.locator('#journey h3').count(), 4)
+    })
+
+    for (const [prefix, width, height] of [['', 1440, 900], ['/en', 390, 844]]) {
+      test('首页项目区的键盘定位、封面布局和独立链接 ' + prefix + '/ @ ' + width, async t => {
+        const page = await visit(t, prefix + '/', {
+          viewport: { width, height }, colorScheme: prefix ? 'dark' : 'light', reducedMotion: 'reduce'
+        })
+        await page.evaluate(() => document.fonts.ready)
+        await page.locator('.hero-btn-primary').press('Enter')
+        const tools = page.locator('#tools:target')
+        await tools.waitFor()
+        const layout = await tools.evaluate(section => {
+          const bounds = el => el.getBoundingClientRect()
+          const cards = [...section.querySelectorAll('article[data-project]')]
+          return {
+            offset: bounds(section).top - parseFloat(getComputedStyle(section).scrollMarginTop),
+            titleVisible: bounds(section.querySelector('h2')).top >= bounds(document.querySelector('.site-header')).bottom,
+            overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+            boxes: cards.map(card => bounds(card).toJSON())
+          }
+        })
+        assert.ok(Math.abs(layout.offset) < 2 && layout.titleVisible, '项目标题应定位到导航栏下方')
+        assert.equal(layout.overflow, 0)
+        assert.equal(layout.boxes.length, 3)
+        const [album, picker, doctor] = layout.boxes
+        if (width === 1440) {
+          assert.ok(album.right <= Math.min(picker.left, doctor.left) && picker.bottom <= doctor.top)
+          assert.ok(album.top < picker.bottom && album.bottom > doctor.top, '喵星图应在左侧跨两行')
+        } else {
+          assert.ok(album.bottom <= picker.top && picker.bottom <= doctor.top, '窄屏应按顺序纵向排布')
+        }
+        // 仅验证点击命中，避免向真实仓库或站外服务发起请求。
+        const links = tools.locator('a.primary-link, a[target="_blank"]')
+        assert.equal(await links.count(), 9)
+        for (const link of await links.all()) {
+          await link.focus()
+          assert.ok(await link.evaluate(el => el === document.activeElement))
+          await link.click({ trial: true })
+        }
+        const covers = tools.locator('[data-preview-cover] img')
+        assert.equal(await covers.count(), 3)
+        await covers.evaluateAll(images => Promise.all(images.map(img => img.decode())))
+        const flash = tools.locator('[data-project="flashgaze"] .primary-link')
+        await flash.click()
+        await page.waitForURL('**' + prefix + '/tools/flashgaze/')
+        await page.locator('[data-project-flow="flashgaze"]').waitFor()
+        await page.goBack()
+        await tools.waitFor()
+        // Back can restore the previous scroll position or revisit the #tools fragment.
+        await page.waitForFunction(() => {
+          const section = document.querySelector('#tools:target')
+          const rect = section.querySelector('[data-project="flashgaze"] .primary-link').getBoundingClientRect()
+          const anchorOffset = section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)
+          return Math.abs(anchorOffset) < 2 || (rect.bottom > 0 && rect.top < innerHeight)
+        })
+      })
+    }
+
+    test('项目封面失效后保留用途、源码和详情链接，关于页收起空图', async t => {
+      const page = await visit(t, '/#tools', {
+        viewport: { width: 768, height: 1024 }, reducedMotion: 'reduce'
+      }, page => page.route('**/projects/flashgaze-cover.webp', route => route.abort()))
+      const project = page.locator('[data-project="flashgaze"]')
+      await project.scrollIntoViewIfNeeded()
+      await project.locator('[data-image-error] svg').waitFor()
+      await project.locator('a[href="https://github.com/QianQianLuLu1/FlashGaze"]').click({ trial: true })
+      await project.locator('.primary-link').click()
+      await page.waitForURL('**/tools/flashgaze/')
+      await page.goto('/about/')
+      const guide = page.locator('[data-about-project="flashgaze"]')
+      await guide.locator('[data-image-error]').waitFor({ state: 'attached' })
+      assert.equal(await guide.locator('[data-image-frame]').isVisible(), false)
+      assert.ok(await guide.locator('p').isVisible())
+      assert.equal(await guide.getAttribute('href'), 'https://github.com/QianQianLuLu1/FlashGaze')
     })
 
     test('从已显示的缩略图打开灯箱，即使后续请求挂起也不出现空白帧', async t => {
@@ -676,11 +755,11 @@ for (const engine of engines) {
           return link.textContent.trim() && rect.left >= 0 && rect.right <= width + 1 && rect.height >= 44
         })
       }), '导览应有可读文字与足够的触控区域，且不溢出窄屏')
-      const tools = page.locator('[data-guide="tools"] li')
+      const tools = page.locator('[data-about-projects] [data-about-project] [data-preview-title]')
       assert.equal(await tools.count(), 3)
       assert.ok(await tools.evaluateAll(items => items.every(item => {
         const text = document.createRange()
-        text.selectNodeContents(item.lastChild)
+        text.selectNodeContents(item)
         return text.getBoundingClientRect().height <= parseFloat(getComputedStyle(item).lineHeight) + 1
       })), '工具名在窄屏上应完整显示在一行')
       const photo = page.locator('[data-site-guide] a[data-guide="photo"]')
@@ -939,6 +1018,27 @@ for (const engine of engines) {
       await entry.locator('[data-source-progress]').waitFor()
     })
 
+    test('窄屏禁用脚本时可切换瞬选灵眸样片，暖暖诊所的三条曲线仍有可读数值', async t => {
+      const page = await visit(t, '/en/tools/flashgaze/', {
+        javaScriptEnabled: false, viewport: { width: 320, height: 700 }, reducedMotion: 'reduce'
+      })
+      const crop = page.locator('#avatar-preview img:visible')
+      assert.match(await crop.getAttribute('src'), /sample-01\.webp$/)
+      await page.locator('input[name="avatar-frame"][value="02"]').press('Space')
+      assert.match(await crop.getAttribute('src'), /sample-02\.webp$/)
+      assert.ok(await crop.evaluate(img => img.complete && img.naturalWidth > 0))
+      await page.goto('/tools/nikki-doctor/')
+      const report = page.locator('[data-project-flow="nikki-doctor"]')
+      assert.deepEqual(await report.locator('dt').allTextContents(), ['游戏延迟', '丢包率', '帧率'])
+      assert.deepEqual(await report.locator('dd strong').allTextContents(), ['36–146 ms', '0–4 %', '58–60 FPS'])
+      const curves = report.locator('svg polyline')
+      assert.equal(await curves.count(), 3)
+      assert.ok(await curves.evaluateAll(items => items.every(curve => {
+        const rect = curve.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0 && rect.right <= document.documentElement.clientWidth + 1
+      })))
+    })
+
     test('空图库和 404 的装饰只入场一次，正文和操作无需等待，减少动效时保持静止', async t => {
       const page = await visit(t, '/gallery/', {}, page => page.addInitScript(() => {
         window.decorations = []
@@ -1078,13 +1178,14 @@ for (const engine of engines) {
           await delayed
           await route.continue()
         }), 'domcontentloaded')
-      const frame = page.locator('#tools [data-image-frame]').first()
+      // 第二屏首张封面可能已经进入预加载范围，取下一行验证离屏暂停。
+      const frame = page.locator('#tools [data-project="nikki-doctor"] [data-image-frame]')
       const running = () => frame.evaluate(el => el.querySelector('[data-slot="skeleton"]')
         .getAnimations().some(a => a.playState === 'running'))
       await page.locator('astro-island:not([ssr]) .hero-content').waitFor()
       assert.equal(await running(), false, '屏幕外的图片占位保持静止')
       await frame.evaluate(el => el.scrollIntoView({ behavior: 'instant', block: 'center' }))
-      await page.waitForFunction(() => document.querySelector('#tools [data-slot="skeleton"]')
+      await page.waitForFunction(() => document.querySelector('#tools [data-project="nikki-doctor"] [data-slot="skeleton"]')
         ?.getAnimations().some(a => a.playState === 'running'))
       await page.keyboard.press('Control+k')
       await page.getByRole('combobox').waitFor()
@@ -1142,12 +1243,12 @@ for (const engine of engines) {
       const page = await visit(t, '/', { viewport: { width: 1280, height: 720 } })
       await page.locator('astro-island:not([ssr]) .hero-content').waitFor()
       const arrivals = await page.evaluate(async () => {
-        const destination = document.querySelector('#journey')
+        const destination = document.querySelector('#latest-posts')
         const frames = new Set()
-        const cards = [...document.querySelectorAll('[data-reveal], [data-preview-path], #journey [data-enter-card]')]
+        const cards = [...document.querySelectorAll('[data-reveal], [data-preview-path]')]
         const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
         await frame()
-        document.querySelector('a[href="#journey"]').click()
+        document.querySelector('.hero-btn-ghost').click()
         for (let i = 0; i < 160; i++) {
           await frame()
           for (const card of cards) {

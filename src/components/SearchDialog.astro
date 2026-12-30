@@ -69,8 +69,8 @@ const copy = SEARCH_COPY[lang];
 </div>
 
 <script>
-  import { movePanel, moveSelection, playFrames, resizePanel, stopPanel } from '../lib/panel';
-  import { duration } from './portfolio/lib/motion';
+  import { capturePositions, movePanel, moveRetained, moveSelection, playFrames, resizePanel, stopPanel } from '../lib/panel';
+  import { duration, motionDistance } from './portfolio/lib/motion';
   import {
     highlightSegments,
     searchPosts,
@@ -137,7 +137,13 @@ const copy = SEARCH_COPY[lang];
       };
 
       const setStatus = (text: string): void => {
-        if (meta.textContent !== text) meta.textContent = text;
+        if (meta.textContent !== text) {
+          const changed = meta.dataset.state !== indexState;
+          meta.textContent = text;
+          meta.dataset.state = indexState;
+          // 连续改词只改数量，加载和失败恢复时再提示状态变化。
+          if (changed) playFrames(meta, [{ opacity: .55 }, { opacity: 1 }], duration.fast, 'ui');
+        }
         if (retry) retry.hidden = indexState !== 'error';
         list.setAttribute('aria-busy', String(indexState === 'loading'));
       };
@@ -181,11 +187,13 @@ const copy = SEARCH_COPY[lang];
 
         const link = document.createElement('a');
         link.className = 'search-result-link';
+        link.dataset.previewLink = '';
         link.tabIndex = 0;
         link.href = result.url;
 
         const title = document.createElement('span');
         title.className = 'search-result-title';
+        title.dataset.previewTitle = '';
 
         const metaRow = document.createElement('span');
         metaRow.className = 'search-result-meta';
@@ -229,15 +237,13 @@ const copy = SEARCH_COPY[lang];
         const results = indexState === 'ready' && query ? searchPosts(indexItems, query) : [];
         // 先统一读取旧行位置。更新状态文字和清理旧行也会改变布局，放到同一批写入中。
         const previous = new Map(currentResults.map(({ url }, i) => [url, list.children[i] as HTMLLIElement]));
-        const positions = new Map<HTMLElement, number>();
-        const visibleHeight = list.clientHeight;
+        const positions = capturePositions(previous.values());
+        const bounds = list.getBoundingClientRect();
         const width = list.firstElementChild?.clientWidth;
         const scroll = list.scrollTop;
-        previous.forEach(item => {
-          const top = item.offsetTop - scroll;
-          if (top < visibleHeight && top + item.offsetHeight > 0) positions.set(item, top);
-        });
+        const entering: HTMLLIElement[] = [];
         const bottom = resizePanel(list, () => {
+          previous.forEach(stopPanel);
           clearTransient();
           if (indexState === 'error') setStatus(copy.loadError);
           else if (indexState !== 'ready') setStatus(copy.loading);
@@ -247,7 +253,7 @@ const copy = SEARCH_COPY[lang];
 
           results.forEach((result, index) => {
             const item = previous.get(result.url) ?? buildResultNode(result);
-            previous.delete(result.url);
+            if (!previous.delete(result.url)) entering.push(item);
             item.id = 'search-result-' + index;
             item.dataset.searchResult = String(index);
             appendHighlighted(item.querySelector('.search-result-title')!, highlightSegments(result.title, result.matchedTokens));
@@ -260,10 +266,20 @@ const copy = SEARCH_COPY[lang];
           input.setAttribute('aria-expanded', String(results.length > 0));
           syncActive(false);
           if (scroll) list.scrollTop = 0;
+        }, undefined, endHeight => {
+          // 复用自然高度测量这次布局。先移动仍在列表内的行，再启动高度动画。
+          const visible = entering.filter(item => item.offsetTop < endHeight);
+          moveRetained(positions, { axis: 'y', ms: duration.fast, bounds: list });
+          for (const item of visible) {
+            playFrames(item, [{ opacity: .55 }, { opacity: 1 }], duration.fast, 'enter');
+          }
         });
         // 仅在收缩后腾出的空间淡出旧行。列表和辅助技术从这一帧起只看见新结果。
-        positions.forEach((top, item) => {
-          if (item.isConnected || top < bottom || !width) return;
+        previous.forEach(item => {
+          const old = positions.get(item);
+          if (!old || old.top >= bounds.bottom || !width) return;
+          const top = old.top - bounds.top;
+          if (top < bottom) return;
           item.removeAttribute('id');
           item.style.top = top + 'px';
           item.style.width = width + 'px';
@@ -307,13 +323,20 @@ const copy = SEARCH_COPY[lang];
         input.select();
       };
 
-      const openDialog = () => {
+      const searchPose = () => 'translateY(' + motionDistance(-10) + 'px) scale(.965)';
+
+      const openDialog = (trigger?: HTMLButtonElement) => {
         if (isOpen) return focusInput();
         // Avoid a second modal behind the native photo viewer.
         if (document.querySelector('dialog[open]:not(#search-dialog)')) return;
         if (!dialog.open) {
           lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const origin = trigger?.getBoundingClientRect();
           dialog.showModal();
+          // 快捷键从中线展开，按钮则从对应一侧展开。反向开合保留上次的变换原点。
+          const panelBox = panel.getBoundingClientRect();
+          const percent = origin ? (origin.left + origin.width / 2 - panelBox.left) / panelBox.width * 100 : 50;
+          panel.style.setProperty('--search-origin', Math.max(8, Math.min(92, percent)) + '%');
         }
         isOpen = true;
         panel.inert = false;
@@ -325,12 +348,14 @@ const copy = SEARCH_COPY[lang];
         if (indexState === 'idle' || indexState === 'error') loadIndex();
         else render();
         focusInput();
-        movePanel(panel, true);
+        movePanel(panel, true, { from: searchPose() });
       };
 
       const finishClose = () => {
         if (!dialog.open) return;
         stopPanel(list);
+        stopPanel(meta);
+        list.querySelectorAll<HTMLElement>('.search-result').forEach(stopPanel);
         clearTransient();
         dialog.close();
         dialog.removeAttribute('data-closing');
@@ -356,7 +381,7 @@ const copy = SEARCH_COPY[lang];
         root.dataset.open = 'false';
         dialog.setAttribute('data-closing', '');
         triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
-        movePanel(panel, false, { done: finishClose });
+        movePanel(panel, false, { from: searchPose(), done: finishClose });
       };
 
       const moveActive = (delta: number): void => {
@@ -371,7 +396,7 @@ const copy = SEARCH_COPY[lang];
         trigger.setAttribute('aria-expanded', 'false');
         trigger.addEventListener('click', (event) => {
           event.preventDefault();
-          openDialog();
+          openDialog(trigger);
         });
       });
       closeButton?.addEventListener('click', closeDialog);
@@ -428,7 +453,8 @@ const copy = SEARCH_COPY[lang];
           loadIndex();
         } else if (event.key === 'Enter' && currentResults[activeIndex]) {
           event.preventDefault();
-          window.location.assign(currentResults[activeIndex]!.url);
+          // 键鼠走同一条链接，跨文档转场才能找到当前弹窗里的确切标题。
+          list.children[activeIndex]?.querySelector('a')?.click();
         }
       });
     }
@@ -445,7 +471,7 @@ const copy = SEARCH_COPY[lang];
     max-height: min(80dvh, 640px);
     flex-direction: column;
     overflow: hidden;
-    transform-origin: 50% 12%;
+    transform-origin: var(--search-origin, 50%) 0;
   }
 
   .search-panel:focus-within .search-input-icon { color: var(--accent); }
@@ -498,12 +524,14 @@ const copy = SEARCH_COPY[lang];
     justify-content: space-between;
     gap: .75rem;
     margin: 0;
-    padding: 0.55rem 1.1rem;
+    min-height: calc(3.25rem + 1px);
+    padding: .25rem 1.1rem;
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
     color: var(--muted);
     font-size: 0.75rem;
     line-height: 1.5;
   }
+  .search-meta [data-state="error"] { color: var(--form-error); }
 
   .search-body {
     position: relative;
@@ -521,7 +549,6 @@ const copy = SEARCH_COPY[lang];
     position: absolute;
     left: .5rem;
     margin: 0;
-    animation: none;
   }
   .search-results {
     position: relative;
@@ -543,11 +570,11 @@ const copy = SEARCH_COPY[lang];
   .search-result {
     min-width: 0;
     flex-shrink: 0;
-    animation: show-status var(--duration-fast) var(--motion-enter);
   }
 
   .search-result-link {
     position: relative;
+    isolation: isolate;
     display: flex;
     padding: 0.875rem 1rem;
     flex-direction: column;
@@ -559,6 +586,11 @@ const copy = SEARCH_COPY[lang];
     transition:
       background-color var(--duration-fast) var(--motion-ui),
       border-color var(--duration-fast) var(--motion-ui);
+  }
+
+  .search-result-link:is(:active, [data-kb-press]) {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
   }
 
   .search-highlight {

@@ -1,10 +1,13 @@
 ---
-import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, Code2, Download, KeyRound, Monitor, Scale, Sparkles, Terminal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, ChevronDown, Code2, Download, KeyRound, Monitor, Terminal } from 'lucide-react';
 import type { Tool } from '../data/tools';
 import { displayVersion } from '../data/toolChanges';
 import type { SitePost } from '../lib/content';
 import { localizePath } from '../i18n/utils';
 import ToolChangelog from './ToolChangelog.astro';
+import ToolSteps from './ToolSteps.astro';
+import SelectionPreview from './SelectionPreview.astro';
+import NetworkReport from './NetworkReport.astro';
 import MeowHero from './meow/Hero.astro';
 import MeowTour from './meow/Tour.astro';
 import MeowAppearance from './meow/Appearance.astro';
@@ -16,7 +19,6 @@ import SectionTracker from './SectionTracker.astro';
 import { ui, type Lang } from '../i18n/ui';
 import Breadcrumbs from './Breadcrumbs.astro';
 import SocialIcon from './SocialIcon.astro';
-import { cn } from './portfolio/lib/utils';
 import { badgeVariants } from './portfolio/ui/badge';
 import { buttonVariants } from './portfolio/ui/button';
 import { Skeleton } from './portfolio/ui/skeleton';
@@ -37,17 +39,20 @@ const guides = (tool.guideSlugs ?? [])
 const t = ui[lang];
 const content = tool.content[lang];
 const meow = tool.slug === 'meowstarmap';
+const flash = tool.slug === 'flashgaze';
+const commands = content.quickStart.filter(step => step.standalone);
 const zh = lang === 'zh';
+const guideTitle = meow ? (zh ? '3.0 技术专题' : 'Inside 3.0')
+  : flash ? (zh ? '独立 CLI 教程' : 'Standalone CLI guide') : t.tools.guides;
 const sections = [
   { id: 'overview', title: meow ? (zh ? '照片入库与整理' : 'Photo workflow') : t.tools.overview },
   { id: 'features', title: meow ? (zh ? '外观与交互动效' : 'Appearance and motion') : t.tools.features },
   ...(meow ? [{ id: 'plugins', title: zh ? '选装插件' : 'Optional plugins' }] : []),
   { id: 'quickstart', title: meow ? (zh ? '安装、迁移与维护' : 'Setup and migration') : t.tools.quickStart },
-  ...(guides.length ? [{ id: 'guides', title: meow ? (zh ? '3.0 技术专题' : 'Inside 3.0') : t.tools.guides }] : []),
+  ...(guides.length ? [{ id: 'guides', title: guideTitle }] : []),
   { id: 'changelog', title: t.tools.changelog },
   { id: 'links', title: t.tools.links }
 ];
-const outline = badgeVariants({ variant: 'outline' });
 ---
 
 <Breadcrumbs items={[
@@ -58,33 +63,22 @@ const outline = badgeVariants({ variant: 'outline' });
 
 <article data-tool-detail data-meow={meow || undefined}>
   {meow ? <MeowHero lang={lang} /> : (
-  <div data-detail class="mt-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+  <div data-detail class="mt-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_1fr]">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2 max-[360px]:gap-x-1">
         <span class={badgeVariants({ variant: 'secondary' })} title={t.tools.version}>
           v{version.version} · {t.tools.status[version.status]}
         </span>
-        <span class={outline}>
-          <Sparkles className="me-1 size-3" aria-hidden="true" /> {t.tools.openSource}
-        </span>
-        <span class={outline} title={t.tools.license}>
-          <Scale className="me-1 size-3" aria-hidden="true" /> {tool.license}
-        </span>
-        <span class={outline} title={t.tools.language}>
-          <Code2 className="me-1 size-3" aria-hidden="true" /> {tool.language}
-        </span>
-        <span class={cn(outline, 'hidden xl:inline-flex')} title={t.tools.platforms}>
-          <Monitor className="me-1 size-3 shrink-0" aria-hidden="true" /> {tool.platforms}
-        </span>
+        <span class="text-sm text-muted">{tool.language} · {tool.license}</span>
       </div>
-      <h1 data-preview-title class="text-ink mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-bold tracking-tight sm:text-4xl">
-        <span lang="en">{tool.englishName}</span>
-        <span class="text-ink/70 text-lg font-semibold">{tool.name}</span>
+      <h1 class="text-ink mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-bold tracking-tight sm:text-4xl">
+        <span data-preview-title>{zh ? tool.name : tool.englishName}</span>
+        <span lang={zh ? 'en' : 'zh-CN'} class="text-muted text-lg font-semibold">{zh ? tool.englishName : tool.name}</span>
       </h1>
-      <p class="text-ink/65 mt-3 leading-relaxed">
+      <p class="text-ink-soft mt-3 text-lg leading-relaxed">
         {content.tagline}
-        <span class="flex flex-wrap items-center gap-x-3 text-xs leading-[1.625rem]">
-          <span class="inline-flex items-center gap-1.5 xl:hidden" title={t.tools.platforms}>
+        <span class="mt-2 flex flex-wrap items-center gap-x-3 text-sm leading-relaxed text-muted">
+          <span class="inline-flex items-center gap-1.5" title={t.tools.platforms}>
             <Monitor className="size-3.5 shrink-0" aria-hidden="true" />
             <span class="sr-only">{t.tools.platforms}</span>{tool.platforms}
           </span>
@@ -92,36 +86,34 @@ const outline = badgeVariants({ variant: 'outline' });
         </span>
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
-        <a data-slot="button" class={buttonVariants()} href={tool.repoUrl} target="_blank" rel="noopener noreferrer">
-          <SocialIcon id="github" class="size-4" /> {t.tools.repo}
-        </a>
         {version.status === 'stable' ? (
-          <a data-slot="button" class={buttonVariants({ variant: 'outline' })} href={version.url} target="_blank" rel="noopener noreferrer">
+          <a data-slot="button" class={buttonVariants({ size: 'lg' })} href={version.url} target="_blank" rel="noopener noreferrer">
             <Download aria-hidden="true" /> {t.tools.download} v{version.version}
           </a>
         ) : (
-          <a data-slot="button" class={buttonVariants({ variant: 'outline' })} href="#quickstart">
+          <a data-slot="button" class={buttonVariants({ size: 'lg' })} href="#quickstart">
             <Terminal aria-hidden="true" /> {t.tools.quickStart}
           </a>
         )}
+        <a data-slot="button" class={buttonVariants({ variant: 'outline', size: 'lg' })} href={tool.repoUrl} target="_blank" rel="noopener noreferrer">
+          <SocialIcon id="github" class="size-4" /> {t.tools.repo}
+        </a>
       </div>
     </div>
-    <div class="card overflow-hidden p-4" data-slot="card">
-      <div class="bg-ink/5 rounded-card relative overflow-hidden" data-image-frame data-preview-cover>
+    <div class="card overflow-hidden" data-slot="card" data-image-frame data-preview-cover>
         <Skeleton className="absolute inset-0 rounded-none" />
         <img
           src={tool.cover}
-          alt={tool.slug === 'nikki-doctor' ? t.tools.sampleCover : t.tools.coverAlt.replace('{name}', tool.name).replace('{englishName}', tool.englishName)}
+          alt={tool.coverAlt?.[lang] ?? (tool.slug === 'nikki-doctor' ? t.tools.sampleCover : t.tools.coverAlt.replace('{name}', tool.name).replace('{englishName}', tool.englishName))}
           class="relative aspect-video w-full object-cover transition-opacity"
           loading="eager"
           decoding="async"
         />
-      </div>
     </div>
   </div>
 
   )}
-  <nav aria-label={t.posts.toc} data-tool-nav
+  <nav aria-label={t.posts.toc} data-tool-nav data-tool-pills
     class="border-hairline mt-10 flex flex-wrap gap-2 border-b pb-3 lg:hidden">
     {sections.map((section, index) => (
       <a href={`#${section.id}`} aria-current={index === 0 ? 'location' : undefined}
@@ -148,6 +140,8 @@ const outline = badgeVariants({ variant: 'outline' });
           {!meow && section.id === 'overview' && (
             <div class="space-y-5">
               {content.overview.map((paragraph) => <p class="text-ink/70 leading-relaxed">{paragraph}</p>)}
+              {flash && <SelectionPreview lang={lang} />}
+              {tool.slug === 'nikki-doctor' && <NetworkReport lang={lang} />}
             </div>
           )}
           {!meow && section.id === 'features' && (
@@ -161,21 +155,20 @@ const outline = badgeVariants({ variant: 'outline' });
             </div>
           )}
           {!meow && section.id === 'quickstart' && (
-            <div class="space-y-5">
-              {content.quickStart.map((snippet) => snippet.language === 'text' ? (
-                <div>
-                  <h3 class="text-ink mb-1.5 font-semibold">{snippet.label}</h3>
-                  <p class="text-ink/75 leading-relaxed [overflow-wrap:anywhere]">{snippet.code}</p>
-                </div>
-              ) : (
-                <figure class="border-hairline rounded-card overflow-hidden border">
-                  <figcaption class="border-hairline bg-ink/5 text-ink/75 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-sm">
-                    {snippet.label} <span class="font-mono text-xs">{snippet.language}</span>
-                  </figcaption>
-                  <pre class="bg-ink/[0.03] text-ink/80 overflow-x-auto p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"><code>{snippet.code}</code></pre>
-                </figure>
-              ))}
-            </div>
+            <>
+              <ToolSteps steps={content.quickStart.filter(step => !step.standalone)} />
+              {commands.length > 0 && (
+                <details class="mt-5 border-y border-line">
+                  <summary class="flex min-h-14 list-none items-center gap-3 text-accent font-semibold [&::-webkit-details-marker]:hidden">
+                    <Terminal size={18} aria-hidden="true" />
+                    {flash ? (zh ? '独立安装 CLI，在本机评分' : 'Install the standalone CLI for local scoring')
+                           : (zh ? '用 PowerShell 运行只读检查' : 'Run a read-only check in PowerShell')}
+                    <ChevronDown className="ms-auto size-4 shrink-0" aria-hidden="true" />
+                  </summary>
+                  <div class="disclosure-content"><ToolSteps steps={commands} /></div>
+                </details>
+              )}
+            </>
           )}
           {section.id === 'guides' && (
             <ul class="divide-hairline divide-y">
@@ -184,7 +177,7 @@ const outline = badgeVariants({ variant: 'outline' });
                   <a href={localizePath(`/posts/${post.slug}/`, lang)} data-preview-link
                     class="flex min-h-11 items-center justify-between gap-3 py-3 font-medium text-clay motion-link">
                     <span>
-                      <span data-preview-title class="text-balance">{post.title}</span>
+                      <span data-preview-title class="inline-block text-balance">{post.title}</span>
                       {meow && <span class="guide-topics">
                         <span><Code2 size={17} aria-hidden="true" />{zh ? '解码器对照' : 'Compare decoders'}</span>
                         <span><Blocks size={17} aria-hidden="true" />{zh ? '7 种插件插槽' : '7 plugin slots'}</span>
@@ -258,6 +251,7 @@ const outline = badgeVariants({ variant: 'outline' });
 <SectionTracker />
 
 <style>
+  details[open] summary:not([aria-expanded="false"]) :global(.lucide-chevron-down) { rotate: 180deg; }
   [data-meow] section { padding-bottom: clamp(3rem, 6vw, 5.5rem); }
   [data-meow] section:last-child { padding-bottom: 1rem; }
   [data-meow] section h2 { font-size: clamp(1.45rem, 2vw, 1.9rem); line-height: 1.25; letter-spacing: -.025em; }

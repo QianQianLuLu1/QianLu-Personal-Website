@@ -15,8 +15,8 @@ export const ui = {
   zh: {
     siteName: '纤璐不会玩摄影',
     siteDescription:
-      '纤璐不会玩摄影的中英双语博客。浏览人像与城市夜景，读《无限暖暖》PC 画质设置和排障指南，了解喵星图、瞬选灵眸与暖暖诊所的用法和更新。',
-    brandTagline: '摄影 · 科普 · 开源工具',
+      '纤璐不会玩摄影与本兮味的紫诏共同维护的中英双语博客。探索喵星图、瞬选灵眸和暖暖诊所，浏览摄影作品，查阅《无限暖暖》PC 画质与排障指南。',
+    brandTagline: '开源项目 · 摄影 · 计算机科普',
     nav: {
       home: '首页',
       posts: '文章',
@@ -33,8 +33,8 @@ export const ui = {
     hero: {
       badge: '全网同名',
       tagline1: '用镜头收藏温度，用代码整理灵感。',
-      tagline2: '看摄影作品，读《无限暖暖》PC 设置指南，\n试试我们做的开源工具。',
-      ctaJourney: '探索摄影之路',
+      tagline2: '我们做了三款开源工具，\n帮你整理游戏原片、挑选连拍和排查卡顿。',
+      ctaProjects: '看开源项目',
       ctaGallery: '查看摄影作品',
       ctaPosts: '读最新文章',
       scrollHint: '向下滚动',
@@ -81,7 +81,7 @@ export const ui = {
         tagline: '站点描述',
         avatar: '头像地址'
       },
-      siteTagline: '纤璐不会玩摄影的双语博客，分享摄影作品、《无限暖暖》PC 实用指南和开源工具。',
+      siteTagline: '中英双语博客，分享开源摄影工具、摄影作品和《无限暖暖》PC 实用指南。',
       requirementTitle: '申请要求',
       requirement: '请先在贵站挂上本站友链，再提交申请；提交时会自动检测贵站页面是否已包含本站友链。',
       requirementDetail: '提交时会抓取贵站页面，确认其中已包含指向 {siteUrl} 的链接。',
@@ -108,17 +108,21 @@ export const ui = {
       }
     },
     home: {
-      pageTitleSuffix: '摄影作品、计算机科普与开源工具',
+      pageTitleSuffix: '开源项目、摄影作品与计算机科普',
       latestPosts: '最新文章',
       viewAllPosts: '查看全部文章',
-      toolsTitle: '开源工具',
+      toolsTitle: '开源项目',
+      allTools: '全部工具',
+      source: '源码',
+      siteSource: '本站源码',
+      moreProjects: '更多 GitHub 项目',
       journeyTitle: '摄影之路',
       journeyLead: '从摸清手里的设备，到拍出认得出是自己拍的片子',
       galleryTitle: '作品集',
       galleryMore: '进入作品集',
       galleryLead: '记录光、街区与那些还没想好标题的瞬间',
       aboutTitle: '关于我们',
-      aboutLead: '我们一起维护这个中英双语博客，也一起开发喵星图。',
+      aboutLead: '我们一起开发喵星图，也在这里用中英文分享摄影和开发手记。',
       aboutMore: '了解我们'
     },
     posts: {
@@ -218,8 +222,8 @@ export const ui = {
     },
     about: {
       title: '关于',
-      description: '纤璐不会玩摄影与本兮味的紫诏两位开发者共同维护这个双语博客。在这里看摄影作品、读计算机科普、了解喵星图、瞬选灵眸和暖暖诊所。',
-      lead: '我们都玩《无限暖暖》，也一起维护这个摄影与计算机科普博客。',
+      description: '纤璐不会玩摄影与本兮味的紫诏两位开发者共同维护这个双语博客。认识喵星图、瞬选灵眸与暖暖诊所背后的开发者，看看他们的摄影作品和技术文章。',
+      lead: '我们都玩《无限暖暖》，一起开发喵星图，也一起维护这个双语博客。',
       guide: {
         title: '探索本站',
         photography: '摄影',
@@ -232,19 +236,18 @@ export const ui = {
       socialTitle: '全网同名：纤璐不会玩摄影',
       socialSub: '在下面这些地方也能找到我',
       projectsTitle: '项目与生态',
-      projectsLead: '我们正在维护的开源项目与站点入口',
       projects: {
         meowstarmap: {
           name: '喵星图官网',
-          desc: '《无限暖暖》Windows 本地相册，查看原片参数、插件与安装指南'
+          desc: '按套装找回《无限暖暖》原片，查看机位和光圈。'
         },
         flashgaze: {
           name: '瞬选灵眸仓库',
-          desc: '本地图像评分 CLI FlashGaze 的 GitHub 仓库'
+          desc: '从连拍中挑出好照片，预览九宫格再导出。'
         },
         'nikki-doctor': {
           name: '暖暖诊所',
-          desc: '《无限暖暖》PC 故障排查、画质建议与使用指南'
+          desc: '对照日志排查闪退，比较拍照和跑图的画质方案。'
         }
       }
     },
@@ -261,7 +264,7 @@ export const ui = {
       collapsed: '博主与站点信息',
       tagline: '用镜头收藏温度，用代码整理灵感',
       aboutText:
-        '我们在这里分享摄影作品，写《无限暖暖》画质与排障指南，也记录开源工具的开发与更新。',
+        '我们开发开源工具，分享摄影作品，也写《无限暖暖》PC 画质和排障指南。',
       tagsTitle: '标签',
       categoriesTitle: '分类',
       toolsTitle: '开源工具',
@@ -301,8 +304,8 @@ export const ui = {
   en: {
     siteName: '纤璐不会玩摄影',
     siteDescription:
-      'A blog in Chinese and English by 纤璐不会玩摄影. Browse portraits and city nights, troubleshoot Infinity Nikki on PC, and find guides and release notes for MeowStarMap, FlashGaze and Nikki Doctor.',
-    brandTagline: 'Photography · Explainers · Tools',
+      'Explore MeowStarMap, FlashGaze and Nikki Doctor, browse photos and read Infinity Nikki PC guides on this bilingual blog by 纤璐不会玩摄影 and 本兮味的紫诏.',
+    brandTagline: 'Open source · Photography · PC guides',
     nav: {
       home: 'Home',
       posts: 'Posts',
@@ -319,8 +322,8 @@ export const ui = {
     hero: {
       badge: 'Same name everywhere',
       tagline1: 'Warmth through a lens, inspiration through code.',
-      tagline2: 'Browse my photography, read our Infinity Nikki PC guides and try our open-source tools.',
-      ctaJourney: 'Explore my photography journey',
+      tagline2: 'Our open-source tools help you organize albums, pick your best shots and troubleshoot Infinity Nikki on PC.',
+      ctaProjects: 'Explore open-source projects',
       ctaGallery: 'View my photography',
       ctaPosts: 'Read the latest posts',
       scrollHint: 'Scroll down',
@@ -367,7 +370,7 @@ export const ui = {
         tagline: 'Description',
         avatar: 'Avatar URL'
       },
-      siteTagline: 'A bilingual blog by 纤璐不会玩摄影 featuring photography, practical Infinity Nikki PC guides and open-source tools.',
+      siteTagline: 'A bilingual blog featuring open-source photo tools, photography and practical Infinity Nikki PC guides.',
       requirementTitle: 'Before You Apply',
       requirement: 'Please add a link to this site on your website first. When you submit, your page will be checked automatically for a link back to this site.',
       requirementDetail: 'Your page must contain a link to {siteUrl} to be accepted.',
@@ -394,17 +397,21 @@ export const ui = {
       }
     },
     home: {
-      pageTitleSuffix: 'Photography, explainers & open-source tools',
+      pageTitleSuffix: 'Open-source projects, photography & PC guides',
       latestPosts: 'Latest Posts',
       viewAllPosts: 'View all posts',
-      toolsTitle: 'Open-Source Tools',
+      toolsTitle: 'Open-source projects',
+      allTools: 'All tools',
+      source: 'Source',
+      siteSource: 'Website source',
+      moreProjects: 'More projects on GitHub',
       journeyTitle: 'The Photography Journey',
       journeyLead: 'From figuring out the gear in my hands to shots you can tell are mine',
       galleryTitle: 'Gallery',
       galleryMore: 'Enter the gallery',
       galleryLead: 'Light, city blocks, and moments still waiting for a title',
       aboutTitle: 'About us',
-      aboutLead: 'We maintain this blog in Chinese and English and build MeowStarMap together.',
+      aboutLead: 'We build MeowStarMap together and share our photography and development notes in Chinese and English.',
       aboutMore: 'Meet us'
     },
     posts: {
@@ -508,7 +515,7 @@ export const ui = {
     about: {
       title: 'About',
       description: 'Meet 纤璐不会玩摄影 and 本兮味的紫诏, the two developers behind this bilingual blog. Explore photography, PC guides, MeowStarMap, FlashGaze and Nikki Doctor.',
-      lead: 'We both play Infinity Nikki and run this blog about photography and PCs.',
+      lead: 'We both play Infinity Nikki. Together we build MeowStarMap and maintain this bilingual blog.',
       guide: {
         title: 'Explore the site',
         photography: 'Photography',
@@ -521,19 +528,18 @@ export const ui = {
       socialTitle: 'Same name everywhere: 纤璐不会玩摄影',
       socialSub: 'You can also find me here',
       projectsTitle: 'Projects & Ecosystem',
-      projectsLead: 'Open-source projects and sites we maintain',
       projects: {
         meowstarmap: {
           name: 'MeowStarMap Website',
-          desc: 'A Windows album for Infinity Nikki. Explore photo metadata, plugins and setup.'
+          desc: 'Find an Infinity Nikki photo by outfit and revisit its location and camera settings.'
         },
         flashgaze: {
           name: 'FlashGaze Repository',
-          desc: 'GitHub repository of FlashGaze, a local image-scoring CLI'
+          desc: 'Pick the best photos from a burst and preview a grid before exporting.'
         },
         'nikki-doctor': {
           name: 'Nikki Doctor',
-          desc: 'PC troubleshooting, graphics advice, and guides for Infinity Nikki'
+          desc: 'Trace crashes and stutters in your logs and compare graphics profiles.'
         }
       }
     },
@@ -550,7 +556,7 @@ export const ui = {
       collapsed: 'Author and site info',
       tagline: 'Warmth through a lens, inspiration through code',
       aboutText:
-        'We share photographs, write Infinity Nikki graphics and troubleshooting guides, and publish updates on our open-source tools.',
+        'We build open-source tools, share our photography and write Infinity Nikki PC guides.',
       tagsTitle: 'Tags',
       categoriesTitle: 'Categories',
       toolsTitle: 'Tools',

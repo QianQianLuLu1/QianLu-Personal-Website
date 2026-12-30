@@ -20,11 +20,11 @@ const scenes = [
 ];
 ---
 <div class="editor">
-  <PluginControls name="editor" initial="studio" label={zh ? '影像编辑器工作区' : 'Editor workspace'} options={[
+  <PluginControls name="editor" panels initial="studio" label={zh ? '影像编辑器工作区' : 'Editor workspace'} options={[
     ['organize', zh ? '整理' : 'Sort'], ['edit', zh ? '编辑' : 'Edit'], ['studio', zh ? '工坊' : 'Studio'],
     ['insights', zh ? '洞察' : 'Insights'], ['revisit', zh ? '回顾' : 'Revisit']
   ]} />
-  <div data-workspace="organize">
+  <div data-workspace="organize" id="ms-editor-organize">
     <div class="prints">
       {['01','02','06'].map((n, i) => (
         <div><PluginPhoto sample={n} /><span>{[zh ? '未修图' : 'Original', zh ? '有草稿' : 'Draft', zh ? '已导出' : 'Exported'][i]}</span></div>
@@ -32,17 +32,17 @@ const scenes = [
     </div>
     <p>{zh ? '按全景、动图、草稿或导出进度筛选。检查暗光、模糊、过曝和重复项，识别人脸位置。滑卡决定保留、收藏、移动或回收，支持整组撤销和套装标注。' : 'Filter by panoramas, animations, drafts or export progress. Check for blur, dark shots, overexposure, duplicates and face locations. Swipe to keep, favorite, move or trash. Undo a group or tag outfits.'}</p>
   </div>
-  <div data-workspace="edit">
+  <div data-workspace="edit" id="ms-editor-edit">
     <div class="frame">
       <PluginPhoto sample="04" />
       <span><SlidersHorizontal size={16} aria-hidden="true" />{zh ? '原片与暖色示意' : 'Original and warm preview'}</span>
     </div>
     <p>{zh ? '逐张自动调色，可整批撤销。试试曲线、仿色、裁切、局部与人像修饰、离线抠图和涂抹消除。可选 16 款游戏摄影滤镜和 11 种特效，信息卡还能读出游戏滤镜和灯光。' : 'Auto-adjust each shot and undo a batch. Try curves, color matching, cropping, local and portrait edits, offline cutouts and object removal. Choose from 16 game photography filters and 11 effects. Info cards read in-game filters and lights.'}</p>
   </div>
-  <div data-workspace="studio">
+  <div data-workspace="studio" id="ms-editor-studio">
     <div data-editor-timeline>
       <div class="frame" aria-live="polite">
-        {scenes.map(([time, sample, line]) => <div data-time={time}><PluginPhoto sample={sample} /><span>{line}</span></div>)}
+        {scenes.map(([time, sample, line]) => <div data-time={time} id={'ms-editor-time-' + time}><PluginPhoto sample={sample} /><span>{line}</span></div>)}
       </div>
       <div class="track-list">
         {tracks.map(([Icon, label], i) => <div class="track">
@@ -51,7 +51,7 @@ const scenes = [
         </div>)}
       </div>
     </div>
-    <PluginControls name="editor-time" label={zh ? '选择时间点预览字幕' : 'Preview captions at a time'} options={[['1','00:01'], ['4','00:04'], ['7','00:07']]} />
+    <PluginControls name="editor-time" panels label={zh ? '选择时间点预览字幕' : 'Preview captions at a time'} options={[['1','00:01'], ['4','00:04'], ['7','00:07']]} />
     <p>{zh ? '切换时间点看字幕。主轨和两条叠加轨可加关键帧、变速 0.25–4 倍、设转场。配乐可淡入淡出，字幕可手写或导入 SRT，导出 MP4 或独立 SRT。' : 'Select a time to preview subtitles. Use keyframes, 0.25–4× speed and transitions. Fade music in or out. Write captions or import SRT and export an MP4 or separate SRT.'}</p>
     <p>{zh ? '拼图、海报、动图和视频共用模板中心，支持收藏与 JSON 交换。恢复暂存后要手动保存项目。' : 'Collages, posters, animations and videos share a template center with favorites and JSON exchange. Save projects manually after restoring a draft.'}</p>
   </div>
@@ -73,6 +73,7 @@ const scenes = [
   </div>
 </div>
 <style>
+  .editor { display: flow-root; overflow-clip-margin: 5px; }
   [data-workspace] { margin-top: .75rem; }
   .editor:not(:has([value="organize"]:checked)) [data-workspace="organize"],
   .editor:not(:has([value="edit"]:checked)) [data-workspace="edit"],
@@ -107,7 +108,10 @@ const scenes = [
   .track { display: grid; grid-template-columns: 5.6rem minmax(0,1fr); align-items: center; min-height: 1.35rem; }
   .track span { display: flex; align-items: center; gap: .3rem; font-size: .8rem; }
   .lane { position: relative; height: .88rem; border-radius: .15rem; background: #384555; }
-  .lane::after { content: ''; position: absolute; left: var(--time, 11%); inset-block: -.28rem; width: 2px; background: #ffd27e; }
+  .lane::after {
+    content: ''; position: absolute; inset: -.28rem 0; translate: var(--time, 11%);
+    background: linear-gradient(to right, #ffd27e 2px, transparent 2px); pointer-events: none;
+  }
   .editor:has([value="4"]:checked) { --time: 44%; }
   .editor:has([value="7"]:checked) { --time: 78%; }
   .lane i { display: flex; align-items: center; justify-content: space-between; height: 100%; border-radius: inherit; background: #90bcea; }
@@ -117,4 +121,17 @@ const scenes = [
   .track:nth-child(3) i { width: 32%; margin-left: 56%; background: #679cd4; }
   .track:nth-child(4) i { background: repeating-linear-gradient(to right,#d8a283 0 calc(33.333% - 2px), transparent 0 33.333%); }
   .track:nth-child(5) i { background: #7bd1c3; clip-path: polygon(0 99%,10% 0,90% 0,100% 99%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .lane::after { transition: translate var(--duration-base) var(--motion-enter); }
+    [data-time] > span:last-child {
+      transition: opacity var(--duration-fast), transform var(--duration-base) var(--motion-enter);
+    }
+    [data-workspace="edit"] .frame::before {
+      transition: translate var(--duration-travel) var(--motion-enter);
+    }
+    @starting-style {
+      [data-time] > span:last-child { opacity: .45; transform: translateY(calc(4px * var(--motion-distance))); }
+      [data-workspace="edit"] .frame::before { translate: calc(14% * var(--motion-distance)); }
+    }
+  }
 </style>

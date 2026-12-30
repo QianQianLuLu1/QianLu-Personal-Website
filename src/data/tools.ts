@@ -1,5 +1,5 @@
 import type { Lang } from '../i18n/ui';
-import { doctorChanges, flashChanges, type Changelog } from './toolChanges.ts';
+import { displayVersion, doctorChanges, flashChanges, type Changelog } from './toolChanges.ts';
 import { meowTool } from './meow.ts';
 
 export interface ToolFeature {
@@ -11,6 +11,8 @@ export interface ToolSnippet {
   label: string;
   language: string;
   code: string;
+  /** 独立运行的示例，与在助手中安装 Skill 的步骤分开。 */
+  standalone?: boolean;
 }
 
 export interface ToolLink {
@@ -48,8 +50,20 @@ export interface Tool {
   content: Record<Lang, ToolContent>;
 }
 
-const flashGazeInstall = 'git clone https://github.com/QianQianLuLu1/FlashGaze.git\ncd FlashGaze\npython -m pip install -e .';
+const flashRepo = 'https://github.com/QianQianLuLu1/FlashGaze';
+const flashVersion = displayVersion(flashChanges).version;
+const flashTag = `skill-v${flashVersion}`;
+const flashZip = `flashgaze-${flashVersion}.zip`;
+const flashDocs = `${flashRepo}/blob/${flashTag}`;
+const flashCheck = 'python -I scripts/fg.py --check';
+const flashGazeInstall = `git clone --branch ${flashTag} --depth 1 ${flashRepo}.git\ncd FlashGaze\npython -m pip install -e .`;
 const flashGazeScore = 'flashgaze score ./photos --no-vlm --json --output report.json';
+
+const doctorRepo = 'https://github.com/QianQianLuLu1/infinity-nikki-doctor';
+const doctorVersion = displayVersion(doctorChanges).version;
+const doctorZip = `infinity-nikki-doctor-${doctorVersion}`;
+const doctorDocs = `${doctorRepo}/blob/v${doctorVersion}`;
+const doctorCheck = 'python -X utf8 -B .\\scripts\\run_diagnosis.py --symptom app_hang';
 
 export const TOOLS: readonly Tool[] = [
   meowTool,
@@ -57,137 +71,68 @@ export const TOOLS: readonly Tool[] = [
     slug: 'flashgaze',
     name: '瞬选灵眸',
     englishName: 'FlashGaze',
-    repoUrl: 'https://github.com/QianQianLuLu1/FlashGaze',
+    repoUrl: flashRepo,
+    guideSlugs: ['flashgaze-scoring-cli'],
     cover: '/projects/flashgaze-cover.webp',
+    coverAlt: {
+      zh: '瞬选灵眸对比三张照片的评分示例',
+      en: 'FlashGaze comparing sample scores for three photos'
+    },
     language: 'Python',
     license: 'MIT',
     changes: flashChanges,
     updatedAt: '2026-12-30',
     platforms: 'Windows / macOS / Linux · Python 3.10+',
-    keywords: ['图像评分', 'AI 选片', 'CLI', '计算机视觉', '视觉大模型', 'MCP'],
+    keywords: ['选片', '连拍', '图像评分', '照片去重', '九宫格', 'AI Skill', 'CLI', '视觉大模型', 'MCP'],
     content: {
       zh: {
-        tagline: '用命令行给照片打分，先看清晰度和曝光，再按需启用视觉模型。',
-        summary:
-          '瞬选灵眸（FlashGaze）在本机按清晰度和曝光给照片排序。挑选连拍时，可以先放大检查高分照片，再单独看看逆光、剪影和刻意虚化的画面。',
-        description:
-          '用 FlashGaze 命令行工具在本机筛选照片、保存 JSON 评分报告，了解视觉模型、Gradio 界面和 MCP 服务的使用方式。',
+        tagline: '让 AI 助手挑连拍、找照片，排一张九宫格。',
+        summary: '告诉助手你想留下哪些照片。瞬选灵眸在本机给相似照片分组，你可以逐张比较、换片，再导出选中的照片。',
+        description: '安装瞬选灵眸 FlashGaze Skill，用现有助手筛选连拍、按画面找图、预览九宫格。也可以独立安装 CLI，在本机生成评分报告。',
         overview: [
-          '把照片目录交给 FlashGaze，就能得到按分数排列的清单。默认评分中，清晰度和曝光各占一半。检查连拍时，可以从高分照片开始，再比较焦点和表情。',
-          '逆光剪影的暗部占比大，曝光分可能偏低。可选的视觉语言模型（VLM）会结合画面判断这种效果是否符合拍摄意图。启用后，配置的模型服务会收到参与评分的照片、本地评分指标和 API 凭据。',
-          '快速开始中的命令使用 --no-vlm，只在本机评分。把 ./photos 换成自己的照片目录，报告会保存在该目录下。'
+          '同一秒拍下的两张照片，差别可能只是一点反光。挑头像时，先把两张裁成一样大的方图，再决定留哪张。'
         ],
         features: [
-          {
-            title: '本地评分与模型调整',
-            description: '用拉普拉斯方差估算清晰度，用亮度直方图评估曝光。启用视觉模型后，默认最多加减 10 分。'
-          },
-          {
-            title: '查看评分依据',
-            description: 'JSON 和 CSV 报告用 vlm_provider 标记模型提供商。vlm_reason 最多包含 20 个字符，模型未提供理由时为空。'
-          },
-          {
-            title: '按题材选择提示词',
-            description: '--scene 可选 auto、portrait、landscape 或 still_life。它只调整视觉模型的提示词，使用 --no-vlm 时不影响评分。'
-          },
-          {
-            title: '选择模型服务',
-            description: '通义千问、OpenAI、Anthropic 和 Ollama 默认使用内置 HTTP 客户端。Python 调用方可安装 vlm-multi 扩展并选用 LiteLLM。'
-          },
-          {
-            title: '用脚本读取报告',
-            description: 'score --json 将报告写到 stdout，日志和进度写到 stderr。使用 --output 保存 JSON 时也要启用 --json。脚本应检查退出码，再解析非空输出。'
-          },
-          {
-            title: '关闭模型请求',
-            description: '加上 --no-vlm 后，无需模型 API 密钥，也不会产生模型调用费用。'
-          },
-          {
-            title: '排查异常分数',
-            description: '无法读取的照片得分为 0，可在 error 字段查看原因。视觉模型请求失败时通常保留本地评分。'
-          },
-          {
-            title: '浏览器与 AI 助手',
-            description: '安装 gui 扩展可在 Gradio 界面预览和筛选照片。安装 mcp 扩展并配置 MCP 服务后，AI 助手也能调用评分和导出功能。'
-          }
+          { title: '筛选连拍', description: '先在本机按清晰度和曝光初筛。遇到逆光或剪影，放大看一眼再决定。' },
+          { title: '按画面找照片', description: '试试「找出湖边能看见太阳的照片」。让助手逐张核实，把拿不准的单独列出。' },
+          { title: '预览后再导出', description: '先看九宫格的裁切效果，再换片或导出。排除只改名单，清理原图需要单独确认。' },
+          { title: '谁能看到预览图', description: 'Skill 沿用助手的视觉模型，无需额外密钥。云端助手可能接收预览图，私密照片请使用本地视觉模型或下方离线命令。' }
         ],
         quickStart: [
-          {
-            label: '克隆仓库并本地安装（要求 Python 3.10+）',
-            language: 'bash',
-            code: flashGazeInstall
-          },
-          {
-            label: '本机评分并将 report.json 保存到照片目录',
-            language: 'bash',
-            code: flashGazeScore
-          }
+          { label: '安装技能包', language: 'text', code: `下载 ${flashZip}，解压后把整个 flashgaze 文件夹放进助手的技能目录。助手需能读取本地文件、执行命令并看图。` },
+          { label: '在 flashgaze 目录自检，缺依赖时运行 python -I scripts/install.py 后重试', language: 'bash', code: flashCheck },
+          { label: '给助手一个选片任务', language: 'text', code: '请从旅行相册里挑九张，每天至少一张，每组连拍只留一张。先让我看排版，等我确认再导出。' },
+          { label: '从仓库安装独立程序（Python 3.10+）', language: 'bash', code: flashGazeInstall, standalone: true },
+          { label: '离线评分，在照片目录中查看 report.json', language: 'bash', code: flashGazeScore, standalone: true }
         ],
         links: [
-          { label: 'GitHub 仓库', href: 'https://github.com/QianQianLuLu1/FlashGaze' },
-          { label: 'FlashGaze README', href: 'https://github.com/QianQianLuLu1/FlashGaze#readme' }
+          { label: '选片与复选指南', href: `${flashDocs}/使用指南.md` },
+          { label: '独立程序、网页与 MCP', href: `${flashDocs}/docs/standalone.md` }
         ]
       },
       en: {
-        tagline: 'Score photos from the command line using local measurements and an optional vision model.',
-        summary:
-          'FlashGaze ranks photos locally by sharpness and exposure. Zoom in on the highest scores from a burst, then take a second look at backlit portraits, silhouettes and intentional blur.',
-        description:
-          'Use the FlashGaze CLI to score photos locally and save a JSON report. Learn how to use an optional vision model, the Gradio interface and the MCP server.',
+        tagline: 'Pick the best frame in a burst, find a scene or lay out a grid with your AI assistant.',
+        summary: 'Tell your assistant what to keep. FlashGaze groups similar frames locally so you can compare shots, swap picks and export your favorites.',
+        description: 'Install the FlashGaze Skill to review bursts, find photos by scene and preview a grid. Install the standalone CLI separately to score a folder locally.',
         overview: [
-          'Point FlashGaze at a folder to rank the photos. Sharpness and exposure carry equal weight by default. Start with the highest scores in a burst and compare focus and expressions.',
-          'A silhouette may score poorly on exposure because so much of the frame is dark. An optional vision-language model (VLM) can judge whether that effect looks intentional. The configured service receives your API credentials, the photos it scores and their local metrics.',
-          'The quick start uses --no-vlm to score photos locally. Replace ./photos with your photo folder. FlashGaze saves the report in that folder.'
+          'Two frames taken a moment apart can differ by a single glint of light. For a profile picture, compare the same square crop before picking a favorite.'
         ],
         features: [
-          {
-            title: 'Local scores and model adjustments',
-            description: 'FlashGaze estimates sharpness from Laplacian variance and exposure from a brightness histogram. By default, a vision model can raise or lower the score by up to 10 points.'
-          },
-          {
-            title: 'Read the model feedback',
-            description: 'JSON and CSV reports identify the provider in vlm_provider. The optional vlm_reason holds up to 20 characters and stays empty when no reason is available.'
-          },
-          {
-            title: 'Choose a scene',
-            description: 'Set --scene to auto, portrait, landscape or still_life to tailor the vision model prompt. This setting has no effect when you use --no-vlm.'
-          },
-          {
-            title: 'Choose a model provider',
-            description: 'Qwen, OpenAI, Anthropic and Ollama use the built-in HTTP client by default. Python users can install the vlm-multi extra and opt into LiteLLM.'
-          },
-          {
-            title: 'Read reports in a script',
-            description: 'With score --json, the report goes to stdout. Logs and progress go to stderr. Saving JSON with --output also requires --json. Check the exit code before parsing any nonempty output.'
-          },
-          {
-            title: 'Skip model requests',
-            description: 'Use --no-vlm to run without a model API key or model usage charges.'
-          },
-          {
-            title: 'Investigate unexpected scores',
-            description: 'Unreadable images score zero. Check the error field for details. If a vision model request fails, FlashGaze usually keeps the local score.'
-          },
-          {
-            title: 'Browser and assistant access',
-            description: 'Install the gui extra to preview and filter photos in Gradio. The mcp extra lets you set up an MCP server so an AI assistant can score and export photos.'
-          }
+          { title: 'Compare a burst', description: 'Local scoring checks sharpness and exposure. Zoom in on backlit portraits and silhouettes before making your pick.' },
+          { title: 'Search by scene', description: 'Ask for photos with the sun visible over the lake. Have your assistant check each match and set uncertain ones aside.' },
+          { title: 'Preview the grid', description: 'Check the crops and swap photos before export. Excluding a shot only changes the list. Removing originals requires separate approval.' },
+          { title: 'Check who sees previews', description: 'The Skill uses your assistant’s vision model without an extra key. A cloud assistant may receive previews. For private photos, use local vision or the offline command below.' }
         ],
         quickStart: [
-          {
-            label: 'Clone and install locally (Python 3.10+)',
-            language: 'bash',
-            code: flashGazeInstall
-          },
-          {
-            label: 'Score photos locally and save report.json in the photo folder',
-            language: 'bash',
-            code: flashGazeScore
-          }
+          { label: 'Install the Skill', language: 'text', code: `Download ${flashZip}. Extract the entire flashgaze folder into the skills directory of an assistant that can read local files, run commands and view images.` },
+          { label: 'Check inside flashgaze. For missing dependencies, run python -I scripts/install.py and retry', language: 'bash', code: flashCheck },
+          { label: 'Give your assistant a brief', language: 'text', code: 'Pick nine photos from my trip, at least one per day and only one per burst. Show me the grid and wait for my approval before exporting.' },
+          { label: 'Install the standalone program from source with Python 3.10+', language: 'bash', code: flashGazeInstall, standalone: true },
+          { label: 'Score offline and save report.json in the photo folder', language: 'bash', code: flashGazeScore, standalone: true }
         ],
         links: [
-          { label: 'GitHub repository', href: 'https://github.com/QianQianLuLu1/FlashGaze' },
-          { label: 'FlashGaze README', href: 'https://github.com/QianQianLuLu1/FlashGaze#readme' }
+          { label: 'Using the Skill with your assistant', href: `${flashDocs}/README.md#ai-agent-skill` },
+          { label: 'Standalone CLI, web interface and MCP', href: `${flashDocs}/README.md#installation` }
         ]
       }
     }
@@ -196,66 +141,62 @@ export const TOOLS: readonly Tool[] = [
     slug: 'nikki-doctor',
     name: '暖暖诊所',
     englishName: 'Nikki Doctor',
-    repoUrl: 'https://github.com/QianQianLuLu1/infinity-nikki-doctor',
+    repoUrl: doctorRepo,
     guideSlugs: ['nikki-pc-troubleshooting', 'nikki-graphics-settings', 'nikki-shader-cache'],
     cover: '/projects/nikki-doctor-cover.webp',
     language: 'Python',
     license: 'MIT',
     changes: doctorChanges,
-    updatedAt: '2026-12-27',
+    updatedAt: '2026-12-30',
     platforms: 'Windows · Python 3.10+',
-    keywords: ['无限暖暖', '暖暖诊所', '闪退', '无响应', '画质', '着色器缓存', 'AI Skill'],
+    keywords: ['无限暖暖', '暖暖诊所', '闪退', '无响应', '掉帧', '丢包', '画质', '着色器缓存', 'AI Skill'],
     content: {
       zh: {
-        tagline: '帮《无限暖暖》Windows 玩家排查闪退、黑屏和卡顿的非官方 AI 技能',
-        summary: '告诉暖暖诊所游戏在哪一步卡住了。它会对照游戏日志和 Windows 事件，帮你读懂报错、调整画质，或比较两次测试的结果。',
-        description: '暖暖诊所是面向《无限暖暖》Windows 玩家的非官方 AI 技能。查看安装方法、离线诊断报告示例、画质与着色器缓存指南。',
+        tagline: '《无限暖暖》Windows 玩家的非官方 AI 排障助手',
+        summary: '传送时顿了一下，是掉帧还是网络延迟？暖暖诊所按时间对照日志和读数，也能为拍照与跑图分别保存画质建议。',
+        description: '安装暖暖诊所 Nikki Doctor，排查《无限暖暖》闪退、卡顿和掉线，比较画质方案与复测结果，查看离线向导和模拟报告。',
         overview: [
-          '传送后退回桌面，和换装时窗口无响应，值得查的线索各不相同。暖暖诊所会按时间对照游戏日志、Windows 事件和设备信息，把已知情况和仍需确认的细节分开写进报告。',
-          '初次诊断只读取记录。脚本和 HTML 报告离线工作，AI 助手如何处理对话和工具输出取决于它的隐私设置。分享报告前请检查普通和专业两种模式，遮盖账号、用户名及本机路径。',
-          '如果出现蓝屏、整机重启或严重硬件告警，请先暂停复测，联系设备技术支持。'
+          '先说清游戏在哪一步卡住了。暖暖诊所会对照游戏日志和 Windows 事件，把有记录的线索和仍需确认的情况分开。'
         ],
         features: [
-          { title: '分清故障现象', description: '区分自行退出、黑屏、窗口无响应和加载停滞，在报告中查看时间线和判断依据。' },
-          { title: '选择画质方案', description: '结合设备、分辨率和目标帧率给出建议。你可以在游戏内逐项调整，再回到同一地点比较。' },
-          { title: '查看着色器缓存', description: '可以只查占用。清理或恢复需要先预览再单独确认，清理前会备份并校验。' },
-          { title: '比较两次测试', description: '自愿保存脱敏摘要，下次指定这份文件，就能核对改动、复测时长和故障有没有重现。' }
+          { title: '核对故障时间', description: '记不清时间时，从近期记录里选一次故障。分享报告前请遮住账号、用户名和本机路径。' },
+          { title: '拍照和跑图各存一套', description: '保存两套画质建议，逐项比较阴影、反射等设置，再到游戏里手动调整。' },
+          { title: '先看修复范围', description: '诊断默认只读。联网检查、Windows 修复和缓存变更都要另行批准。清理缓存前会备份并校验。' },
+          { title: '对照复测结果', description: '选取旧摘要，比较同一场景里的改动和结果。遇到蓝屏、整机重启或严重硬件告警，请停止复测并联系设备支持。' }
         ],
         quickStart: [
-          { label: '准备运行环境', language: 'text', code: '在玩游戏的 Windows 电脑上准备 Python 3.10 或更高版本、Windows PowerShell 和 CIM。对话使用需要支持本地技能和脚本的 AI 助手。' },
-          { label: '安装正式版', language: 'text', code: '在发布页的 Assets 中下载 infinity-nikki-doctor-0.6.1.zip，导入助手。手动安装时，把解压出的 infinity-nikki-doctor 文件夹放入技能目录，启用后新建对话。' },
-          { label: '发起只读检查', language: 'text', code: '晚上 8 点左右，我传送到花愿镇时游戏退回桌面，没有弹窗。请用暖暖诊所做只读检查，告诉我哪些记录和这次退出有关。' },
-          { label: '也可以在解压后的技能目录运行', language: 'PowerShell', code: 'python -X utf8 -B .\\scripts\\run_diagnosis.py --symptom app_hang' }
+          { label: '选择一个安装包', language: 'text', code: `通常选 ${doctorZip}.zip。平台要求顶层版本号和双语信息时选 ${doctorZip}-marketplace.zip。两包功能相同。` },
+          { label: '在游戏电脑上启用', language: 'text', code: '将 ZIP 导入支持本地技能的助手，启用后新建对话。本机检查需要 Python 3.10+、Windows PowerShell 和 CIM。也可直接打开包内的 assets/guide.html，离线整理问题，无需 Python。' },
+          { label: '先做只读检查', language: 'text', code: '昨晚八点左右，我在花愿镇换装时窗口无响应，音乐还在播放。请只读核对当时的记录，先别改设置。' },
+          { label: '在解压后的 infinity-nikki-doctor 目录检查窗口无响应', language: 'PowerShell', code: doctorCheck, standalone: true }
         ],
         links: [
-          { label: 'v0.6.1 安装与使用说明', href: 'https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/README.md' },
-          { label: '22 份模拟诊断报告', href: 'https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/README.md' }
+          { label: `v${doctorVersion} 安装与使用说明`, href: `${doctorDocs}/README.md` },
+          { label: '59 份模拟诊断报告', href: `${doctorDocs}/evidence/quality-review/README.md` }
         ]
       },
       en: {
-        tagline: 'An unofficial AI skill for Infinity Nikki crashes, black screens, and freezes on Windows',
-        summary: 'Describe where the game stopped. Nikki Doctor checks game logs and Windows events, explains errors, suggests graphics settings, and compares two test runs.',
-        description: 'Install Nikki Doctor, an unofficial AI skill for Infinity Nikki on Windows. Explore offline report examples and guides to graphics, crashes, and shader caching.',
+        tagline: 'An unofficial AI troubleshooting skill for Infinity Nikki on Windows.',
+        summary: 'Frame drop or network lag? Compare readings over time and save separate graphics profiles for photography and exploration.',
+        description: 'Install Nikki Doctor to investigate Infinity Nikki crashes, stutters and disconnects. Compare graphics profiles and retests, use the offline guide or read sample reports.',
         overview: [
-          'A crash after a warp and a freeze during an outfit change leave different clues. Nikki Doctor matches game logs to Windows events and hardware details, then separates confirmed findings from open questions.',
-          'The initial check is read-only. Scripts and HTML reports work offline. Your AI assistant handles chat and tool output according to its own privacy settings. Check both report views for account names, user names, and local paths before sharing.',
-          'If the PC blue-screens, restarts unexpectedly, or reports a serious hardware fault, stop testing and contact device support.'
+          'Describe where the game stopped. Nikki Doctor matches game logs with Windows events and separates recorded evidence from questions that still need an answer.'
         ],
         features: [
-          { title: 'Identify the symptom', description: 'Distinguish crashes, black screens, unresponsive windows, and stalled loading. Check the timeline and evidence in the report.' },
-          { title: 'Tune graphics settings', description: 'Get suggestions for your PC, resolution, and target FPS. Apply one change in the game and compare the same scene.' },
-          { title: 'Inspect shader caches', description: 'Check disk usage alone. Clearing or restoring files requires a preview and separate confirmation. Backups are verified before cleanup.' },
-          { title: 'Compare two tests', description: 'Opt in to saving a redacted summary. Select it next time to compare changes, test duration, and whether the problem returned.' }
+          { title: 'Find an incident', description: 'If you forgot the time, pick an incident from recent records. Hide account names, usernames and local paths before sharing a report.' },
+          { title: 'Save two graphics profiles', description: 'Compare shadows, reflections and other recommendations for photography and exploration. Apply changes in the game yourself.' },
+          { title: 'Preview each repair', description: 'Checks are read-only by default. Network tests, Windows repairs and cache changes require separate approval. Cleanup starts with a verified backup.' },
+          { title: 'Review a retest', description: 'Compare your result with a saved summary from the same scene. If the PC blue-screens, restarts unexpectedly or reports a serious hardware fault, stop testing and contact device support.' }
         ],
         quickStart: [
-          { label: 'Check your PC', language: 'text', code: 'Use the Windows PC where you play. You need Python 3.10 or later, Windows PowerShell, and CIM. For chat, choose an AI assistant that runs local skills and scripts.' },
-          { label: 'Install the stable version', language: 'text', code: 'Under Assets, download infinity-nikki-doctor-0.6.1.zip and import it into your assistant. For manual setup, extract the infinity-nikki-doctor folder to the skills directory. Enable it and start a new chat.' },
-          { label: 'Ask for a read-only check', language: 'text', code: 'The game closed with no error when I warped to Florawish around 8 pm. Please run a read-only check with Nikki Doctor and show me which records match the incident.' },
-          { label: 'Or check a hang from the extracted skill directory', language: 'PowerShell', code: 'python -X utf8 -B .\\scripts\\run_diagnosis.py --symptom app_hang' }
+          { label: 'Choose one ZIP', language: 'text', code: `Use ${doctorZip}.zip for most assistants. Choose ${doctorZip}-marketplace.zip if your platform requires a top-level version and bilingual metadata. Both offer the same checks.` },
+          { label: 'Enable it on your gaming PC', language: 'text', code: 'Import the ZIP into an assistant that runs local skills. Enable it and start a new chat. Local checks need Python 3.10+, Windows PowerShell and CIM. To describe a problem offline without Python, open assets/guide.html in the package.' },
+          { label: 'Start with a read-only check', language: 'text', code: 'Around 8 pm yesterday the window stopped responding while I changed outfits in Florawish. The music kept playing. Please check the records from that time without changing any settings.' },
+          { label: 'Check a hang from the extracted infinity-nikki-doctor folder', language: 'PowerShell', code: doctorCheck + ' --lang en', standalone: true }
         ],
         links: [
-          { label: 'v0.6.1 installation and usage', href: 'https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/README.en.md' },
-          { label: '22 simulated diagnostic reports', href: 'https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/README.md' }
+          { label: `v${doctorVersion} installation and usage`, href: `${doctorDocs}/README.en.md` },
+          { label: '59 simulated diagnostic reports', href: `${doctorDocs}/evidence/quality-review/README.md` }
         ]
       }
     }

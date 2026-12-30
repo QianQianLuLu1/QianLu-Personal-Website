@@ -14,7 +14,9 @@ cover: '/projects/flashgaze-cover.webp'
 
 ## 先在本机跑一遍
 
-用 Python 3.10 或更高版本按[安装说明](https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/README.md#安装)装好命令行工具。把 `./photos` 换成照片目录，路径里有空格时加上双引号。
+这篇教程用的是**独立命令行工具**。想直接告诉助手「每组连拍留一张」，可以看 [FlashGaze Skill 安装指南](/tools/flashgaze/)。
+
+准备 Python 3.10 或更高版本，按[本文所用版本的安装说明](https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/README.md#安装)安装 CLI。把 `./photos` 换成照片目录，路径里有空格时加上双引号。
 
 ```bash
 flashgaze score ./photos --no-vlm --json --output report.json

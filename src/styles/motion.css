@@ -12,7 +12,7 @@
       border-color var(--duration-fast) var(--motion-ui);
   }
 }
-.press-glow, .sidebar-toggle, .card-lift, .about-project-card, .about-link-btn,
+.press-glow, .sidebar-toggle, .card-lift, .about-link-btn,
 .about-social-link, .about-banner-person, a.tag-chip, a.post-pill, .post-meta-category,
 .site-footer a, .mobile-menu summary, .code-copy-btn, .copyright-copy-btn, .viewer-close,
 .sidebar-link, [data-changelog] summary, [data-preview-link] {
@@ -20,7 +20,11 @@
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--motion-ui);
 }
-.card-lift { transition-property: translate, scale, background-color, border-color, box-shadow; }
+.card-lift {
+  transition-property: translate, scale, background-color, border-color, box-shadow;
+  transition-duration: var(--duration-base), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-base);
+  transition-timing-function: var(--motion-enter), var(--motion-ui);
+}
 /* 让可见按钮在整卡链接的透明命中层上方，指针才能区分按钮和卡片留白。 */
 .primary-link > .press-glow { z-index: 1; }
 .card-lift:has(.primary-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -28,6 +32,7 @@
   .post-title a:focus-visible { outline: none; }
 }
 .card-lift:is(:focus-within, :focus-visible) { border-color: var(--accent); }
+.card-lift:is(:focus-visible, :has(.primary-link:focus-visible)) { box-shadow: var(--elev-2); }
 
 @media (hover: hover) and (pointer: fine) {
   .card-lift:hover:not(:has(a:not(.primary-link):hover)) {
@@ -43,33 +48,41 @@
   @media (hover: hover) and (pointer: fine) {
     :is(.press-glow, .about-social-link, .about-banner-person, .about-link-btn,
       a.tag-chip, a.post-pill, .post-meta-category, .site-footer a, .viewer-close,
-      .sidebar-toggle, .code-copy-btn, .copyright-copy-btn):not(:disabled):hover {
+      .sidebar-toggle, .code-copy-btn, .copyright-copy-btn):not(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover {
       translate: 0 -1px;
     }
-    .card-lift:hover:not(:has(a:not(.primary-link):hover)), .about-project-card:hover { translate: 0 -2px; }
+    .card-lift:hover:not(:has(a:not(.primary-link):hover)) { translate: 0 -2px; }
     :is(a, button):hover :is(.lucide-arrow-right, .timeline-arrow) { translate: 3px 0; }
     :is(a, button):hover .lucide-arrow-left { translate: -3px 0; }
     :is(a, button):hover .lucide-arrow-up-right { translate: 2px -2px; }
     .back-to-top:hover svg { translate: 0 -2px; }
     [data-page-turn]:hover > :first-child { translate: var(--turn) 0; }
-    .card-lift:hover:not(:has(a:not(.primary-link):hover)) :is(.post-cover, [data-image-frame], [data-slot="photo-frame"]) img,
-    .about-project-card:hover .about-project-cover { scale: 1.025; }
+    .card-lift:hover:not(:has(a:not(.primary-link):hover)) :is(.post-cover, [data-image-frame], [data-slot="photo-frame"]) img { scale: 1.025; }
     .sidebar-link:hover img { scale: 1.025; }
+    :is(.about-social-link, .about-banner-person, .site-footer a, [data-hero-social-link]):hover > :is(svg, img),
+    .hero-btn-primary:hover > svg { scale: 1.08; }
+    [data-slot="dialog-content"] button:hover .lucide-chevron-left { translate: -2px 0; }
+    [data-slot="dialog-content"] button:hover .lucide-chevron-right { translate: 2px 0; }
+  }
+  :is(.about-social-link, .about-banner-person, .site-footer a, [data-hero-social-link], .hero-btn-primary) > :is(svg, img),
+  [data-slot="dialog-content"] :is(.lucide-chevron-left, .lucide-chevron-right) {
+    transition: scale var(--duration-base) var(--motion-enter), translate var(--duration-fast) var(--motion-ui);
   }
   [data-page-turn="prev"] { --turn: -3px; }
   [data-page-turn="next"] { --turn: 3px; }
   [data-page-turn]:focus-visible > :first-child { translate: var(--turn) 0; color: var(--accent); }
-  :is(a, button):focus-visible :is(.lucide-arrow-right, .timeline-arrow) { translate: 3px 0; }
+  :is(a, button):focus-visible :is(.lucide-arrow-right, .timeline-arrow) { translate: calc(3px * var(--motion-distance)) 0; }
   [data-related-posts] a:is(:active, [data-kb-press]) { scale: .994; transition-duration: var(--duration-press); }
   :is(.press-glow, .sidebar-toggle, a.tag-chip, a.post-pill, .post-meta-category, .about-banner-person,
     .about-social-link, .about-link-btn, .code-copy-btn, .copyright-copy-btn, .site-footer a,
-    .sidebar-link, button.motion-link, .viewer-close, [data-changelog] summary):is(:active, [data-kb-press="true"]):not(:disabled),
+    .sidebar-link, button.motion-link, .viewer-close, [data-changelog] summary, [aria-label="Breadcrumb"] a,
+    .site-header-bar > a, nav[data-tool-nav] a):is(:active, [data-kb-press="true"]):not(:disabled, [aria-disabled="true"]),
   .primary-link[data-kb-press] > .press-glow {
     scale: .982;
-    translate: 0 1px;
+    translate: 0 calc(1px * var(--motion-distance));
     transition-duration: var(--duration-press);
   }
-  :is(.card-lift, .about-project-card):is(
+  .card-lift:is(
     :active, [data-kb-press="true"], :has(.primary-link[data-kb-press])
   ):not(:has(
     a:active:not(.primary-link), .primary-link > .press-glow:active, .primary-link[data-kb-press] > .press-glow
@@ -80,11 +93,11 @@
   }
 }
 .card-lift :is(.post-cover, [data-image-frame], [data-slot="photo-frame"]) img,
-.sidebar-link img, .about-project-cover {
+.sidebar-link img {
   transition: scale var(--duration-image) var(--motion-enter), opacity var(--duration-base) var(--motion-ui);
 }
 
-:is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a) {
+:is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a, h2[data-reveal] > a) {
   text-decoration: none;
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
@@ -93,13 +106,13 @@
   transition: background-size var(--duration-base) var(--motion-enter), color var(--duration-fast),
     translate var(--duration-fast) var(--motion-ui), scale var(--duration-fast) var(--motion-ui);
 }
-:is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a):is(:focus-visible, :active, [data-kb-press]) {
+:is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a, h2[data-reveal] > a):is(:focus-visible, :active, [data-kb-press]) {
   text-decoration: none;
   background-position-x: 0;
   background-size: 100% 1px;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a):hover {
+  :is(.motion-link, .site-footer a:not([aria-label]), [aria-label="Breadcrumb"] a, h2[data-reveal] > a):hover {
     text-decoration: none;
     background-position-x: 0;
     background-size: 100% 1px;
@@ -108,6 +121,8 @@
 
 :where(a, button, summary):focus-visible { scroll-margin-block: 5.5rem 1rem; }
 .disclosure-content { display: flow-root; }
+/* 退场只折叠外框，内层的状态切换不能在关闭后的 details 中继续运行。 */
+.disclosure-content[inert] * { transition: none !important; }
 .ms-selection {
   position: absolute;
   inset: 0;
@@ -193,7 +208,7 @@ aside [data-tool-nav] ul { position: relative; }
     transform-origin: center;
     animation: star-arrive var(--duration-travel) var(--motion-enter) var(--duration-base) backwards;
   }
-  @keyframes title-arrive { from { opacity: .7; translate: 0 6px; } }
+  @keyframes title-arrive { from { opacity: .7; translate: 0 calc(6px * var(--motion-distance)); } }
   @keyframes star-arrive { from { opacity: .3; scale: .65; rotate: -18deg; } }
 }
 
@@ -268,7 +283,7 @@ aside [data-tool-nav] ul { position: relative; }
 /* Validation is an immediate color change. Only the status message enters. */
 :root { --form-error: #b42336; }
 .dark { --form-error: #ffa1ac; }
-.form-field { scroll-margin-block: 6rem; }
+.form-field { scroll-margin-block: 7.5rem 6rem; }
 label:has(.form-field) > span { transition: color var(--duration-fast) var(--motion-ui); }
 label:has(.form-field:focus) > span { color: var(--accent); }
 label:has(.form-field[aria-invalid="true"]) > span { color: var(--form-error); }
@@ -324,10 +339,10 @@ button:disabled .submit-label > :last-child::before {
 .form-status[data-state="error"]::before {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7v6m0 4h.01'/%3E%3C/svg%3E");
 }
-.form-status:not(:empty), [data-comment-list][aria-busy="false"] > :first-child {
+[data-comment-list][aria-busy="false"] > :first-child {
   animation: show-status var(--duration-base) var(--motion-enter);
 }
-@keyframes show-status { from { opacity: .4; translate: 0 3px; } }
+@keyframes show-status { from { opacity: .4; translate: 0 calc(3px * var(--motion-distance)); } }
 @media (max-width: 640px) { .form-status { min-height: 2.5rem; flex-basis: 100%; } }
 
 /* Native top layer keeps both search and photos above the fixed header.

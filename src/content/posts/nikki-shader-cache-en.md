@@ -2,6 +2,7 @@
 title: "Why can Infinity Nikki stutter after you clear the shader cache?"
 description: "A street hitches on the first visit and feels smooth on the next. Learn when to check disk usage, when to leave the cache alone, and how to keep a backup."
 pubDate: 2026-12-27
+updatedDate: 2026-12-30
 lang: en
 translationKey: 'nikki-shader-cache'
 category: 'Computer Guides'
@@ -29,11 +30,11 @@ Several applications can share DirectX and driver caches. Other games may also t
 
 ## Stop at the preview if you only need the size
 
-Try a narrow request in [Nikki Doctor](/en/tools/nikki-doctor/) v0.6.1.
+The simulated reports below come from Nikki Doctor v0.6.1. In [Nikki Doctor](/en/tools/nikki-doctor/) v0.11.0, you can still check disk usage alone. Clearing or restoring a cache requires two confirmations.
 
 > Check only the DirectX shader cache. Tell me how many files there are and how much space they use. Preview the list and leave all files and other folders alone.
 
-Look at the folders and action in this [simulated read-only report](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/cache-readonly.html). The report buttons copy text. You decide whether to send that confirmation in the conversation. The example uses simulated data. Use the list from your own PC for any decision.
+Look at the folders and action in this [simulated read-only report](https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.6.1/evidence/quality-review/cache-readonly.html). The report buttons copy text. You decide whether to send that confirmation in the conversation. Use the list from your own PC for any decision.
 
 ## Keep a way back
 

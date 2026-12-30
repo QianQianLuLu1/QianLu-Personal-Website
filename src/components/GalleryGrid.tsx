@@ -8,7 +8,7 @@ import { Button } from './portfolio/ui/button';
 import { EmptyIllustration, EmptyState } from './portfolio/ui/empty-state';
 import { useMotionTier } from './portfolio/hooks/use-motion-tier';
 import { curve, duration, motionSeconds, SPRING_INTERACT } from './portfolio/lib/motion';
-import { playFrames, stopPanel } from '../lib/panel';
+import { capturePositions, moveRetained, stopPanel, type MotionPositions } from '../lib/panel';
 import { filterPhotos, photoCountLead, photoFilters, type GalleryLabels } from '../lib/photos';
 import type { Photo, PhotoCategory } from '../lib/photoTypes';
 import type { Lang } from '../i18n/ui';
@@ -28,7 +28,7 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
   const [selected, setSelected] = useState<PhotoCategory | 'all'>('all');
   const [filterTrack, setFilterTrack] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
-  const positions = useRef(new Map<HTMLElement, DOMRect>());
+  const positions = useRef<MotionPositions>(new Map());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(() => new Set<string>());
 
@@ -45,15 +45,14 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
 
   function selectFilter(key: typeof selected, button: HTMLButtonElement) {
     if (category === key) return;
-    const before = positions.current;
-    before.clear();
+    positions.current.clear();
     if (fullMotion) {
       const active = button.parentElement?.querySelector<HTMLElement>('[aria-pressed="true"]');
       // 只在同一排沿用共享底色。换行时重建，避免从其它选项文字上扫过。
       if (active && active.offsetTop !== button.offsetTop) setFilterTrack(track => track + 1);
-      grid.current?.querySelectorAll<HTMLElement>('button:not([inert])').forEach(card => {
-        before.set(card, card.getBoundingClientRect());
-      });
+      if (grid.current) positions.current = capturePositions(
+        grid.current.querySelectorAll<HTMLElement>('button:not([inert])')
+      );
     }
     setSelected(key);
   }
@@ -63,25 +62,19 @@ export default function GalleryGrid({ photos, lang, labels, reading }: Props) {
   useLayoutEffect(() => {
     const before = positions.current;
     if (!before.size) return;
-    const moves: { card: HTMLElement; dx: number; dy: number }[] = [];
-    before.forEach((_, card) => stopPanel(card));
-    before.forEach((rect, card) => {
-      if (!fullMotion || !card.isConnected || card.inert) return;
-      const next = card.getBoundingClientRect();
-      if (next.bottom <= 0 || next.top >= innerHeight) return;
-      const dx = rect.left - next.left, dy = rect.top - next.top;
-      if (Math.abs(dx) + Math.abs(dy) > 1) moves.push({ card, dx, dy });
-    });
+    moveRetained(before);
     before.clear();
-    for (const { card, dx, dy } of moves) {
-      if (Math.abs(dy) > innerHeight / 2 || Math.abs(dx) > innerWidth / 2) {
-        playFrames(card, [{ opacity: 0 }, { opacity: 1 }], duration.base, 'enter');
-      } else {
-        playFrames(card, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
-          duration.travel, 'enter');
-      }
-    }
   }, [category, fullMotion]);
+
+  // 旋转设备、改变列数后，上次筛选的坐标已失效。
+  useEffect(() => {
+    const reset = () => {
+      positions.current.clear();
+      grid.current?.querySelectorAll<HTMLElement>('button').forEach(stopPanel);
+    };
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, []);
 
   useEffect(() => {
     const readLink = () => {

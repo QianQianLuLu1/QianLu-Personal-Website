@@ -31,7 +31,7 @@ const groups = [
   ] }
 ];
 ---
-<div class="settings" role="group" aria-label={zh ? '合影的拍摄参数' : 'Portrait settings'}>
+<div class="settings" role="group" data-ms-selector="line" aria-label={zh ? '合影的拍摄参数' : 'Portrait settings'}>
   {groups.map(({ id, title, rows }, i) => (<>
     <label><Radio name="ms-field" value={id} checked={i === 0} controls={'field-' + id} />{title}</label>
     <dl id={'field-' + id}>
@@ -44,9 +44,12 @@ const groups = [
   label {
     position: relative; grid-row: 1; min-height: 44px; display: grid; place-items: center;
     border-bottom: 2px solid var(--line); font-size: .88rem; color: var(--muted); cursor: pointer;
-    transition: color var(--duration-fast), border-color var(--duration-fast);
+    isolation: isolate; --choice-fill: var(--accent);
+    transition: color var(--duration-fast) var(--motion-ui);
   }
-  label:hover, label:has(:checked) { color: var(--accent); border-color: currentColor; }
+  label:hover, label:has(:checked) { color: var(--accent); }
+  .settings:not([data-tracked]) label:has(:checked) { border-color: currentColor; }
+  label :global(.ms-selection) { inset: 100% 0 auto; height: 2px; border-radius: 1px; }
   label:has(:checked) { font-weight: 650; }
   label:not(:has(:checked)) + dl { display: none; }
   dl { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem 1rem; margin-top: .9rem; }

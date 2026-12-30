@@ -148,8 +148,8 @@ export default function PhotoViewer({ photo, index, count, lang, labels: t, open
       <footer className="min-w-0">
         <div className="flex min-h-11 items-center gap-1.5 ps-2">
           <span id="photo-counter" className="sr-only" aria-live="polite">{counter}</span>
-          <span aria-hidden="true" className="me-auto shrink-0 text-sm font-medium text-ink-soft tabular-nums">
-            {index + 1} / {count}
+          <span aria-hidden="true" className="viewer-position me-auto shrink-0 text-sm font-medium text-ink-soft tabular-nums">
+            <span key={photo.id} data-step={move.direction}>{index + 1}</span> / {count}
           </span>
           {rows.length > 0 && (
             <Button type="button" variant={detailsOpen ? 'secondary' : 'ghost'}

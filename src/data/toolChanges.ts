@@ -21,7 +21,8 @@ export function displayVersion(changes: Changelog): ToolChange {
 }
 
 const meow = 'https://github.com/QianQianLuLu1/MeowStarMap';
-const flashLog = 'https://github.com/QianQianLuLu1/FlashGaze/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/CHANGELOG.md';
+const flash = 'https://github.com/QianQianLuLu1/FlashGaze';
+const flashLog = `${flash}/blob/403fa158af3ec46dc0080e5b03a91b2483837bbf/CHANGELOG.md`;
 const doctor = 'https://github.com/QianQianLuLu1/infinity-nikki-doctor';
 
 export const meowChanges: Changelog = [
@@ -69,10 +70,18 @@ export const meowChanges: Changelog = [
 
 export const flashChanges: Changelog = [
   {
-    version: '0.1.2', status: 'development', url: flashLog,
+    version: '0.3.0', status: 'stable', date: '2026-12-28',
+    url: `${flash}/releases/tag/skill-v0.3.0`,
     summary: {
-      zh: '评分任务支持保存进度和断点续跑。新增环境预检、清理预览和按清单恢复文件的命令。',
-      en: 'Save and resume scoring jobs. New commands check the environment, preview cleanup, and restore files from a manifest.'
+      zh: '通用 Skill 在本机筛选连拍、去重和导出。用现有助手看预览图，按画面内容找照片，或先试排一张九宫格。',
+      en: 'The portable Skill groups bursts, filters duplicates and exports photos locally. Your assistant can review previews to find a scene or arrange a nine-photo grid.'
+    }
+  },
+  {
+    version: '0.1.2', status: 'history', date: '2026-12-25', url: flashLog,
+    summary: {
+      zh: '这次源码更新支持保存评分进度和断点续跑，新增环境预检、清理预览和按清单恢复文件的命令。',
+      en: 'This source snapshot added resumable scoring jobs and commands to check the environment, preview cleanup and restore files from a manifest.'
     }
   },
   {
@@ -93,11 +102,27 @@ export const flashChanges: Changelog = [
 
 export const doctorChanges: Changelog = [
   {
-    version: '0.7.0', status: 'development',
+    version: '0.11.0', status: 'stable', date: '2026-12-29',
+    url: `${doctor}/releases/tag/v0.11.0`,
+    summary: {
+      zh: '按场景保存画质建议，对照同一时段的丢包、延迟和帧率。可预览并逐项批准 Windows 修复，用复测反馈对比旧摘要。',
+      en: 'Save graphics profiles by scene and compare packet loss, latency and FPS over the same period. Preview Windows repairs one at a time and compare retest feedback with a saved summary.'
+    }
+  },
+  {
+    version: '0.9.0', status: 'stable', date: '2026-12-28',
+    url: `${doctor}/releases/tag/v0.9.0`,
+    summary: {
+      zh: '新增双语离线向导。可从近期记录中选一次故障，检查笔记本供电和显卡选择，比较游戏更新前后的两份摘要。',
+      en: 'A bilingual offline guide helps describe an incident. Pick a recent crash, check laptop power and GPU selection, or compare two summaries across a game update.'
+    }
+  },
+  {
+    version: '0.7.0', status: 'history', date: '2026-12-27',
     url: `${doctor}/blob/c9752a4a8c2c1a8026902589137452b0ce27e661/CHANGELOG.md`,
     summary: {
-      zh: '源码新增按游戏场景排查、可选的限时监测、逐帧记录导入和多轮复测对比。正式安装包尚未发布。',
-      en: 'The source adds scene-specific checks, optional timed monitoring, frame data imports, and comparisons across multiple retests. No release package is available yet.'
+      zh: '这版源码加入按场景排查、可选的限时监测、逐帧记录导入和多轮复测对比。',
+      en: 'This source snapshot added scene-specific checks, optional timed monitoring, frame data imports and comparisons across multiple retests.'
     }
   },
   {

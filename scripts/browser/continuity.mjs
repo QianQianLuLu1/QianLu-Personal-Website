@@ -5,6 +5,52 @@ const phone = { width: 390, height: 844 }
 const desktop = { width: 1440, height: 900 }
 
 export function continuityTests(visit, galleryUrl, engine) {
+  test('灯箱开合中旋转视口或开启减少动效，缩略图、焦点和滚动锁完整恢复', async t => {
+    const page = await visit(t, '/gallery/', { baseURL: galleryUrl(), viewport: phone })
+    const button = page.locator('astro-island:not([ssr]) [data-photo-id="city"] button')
+    await button.locator('img').evaluate(img => img.decode())
+    const started = await button.evaluate(async el => {
+      el.focus()
+      el.click()
+      await new Promise(requestAnimationFrame)
+      const frame = document.querySelector('.photo-viewer[data-moving] .viewer-image')
+      frame?.getAnimations().forEach(a => a.pause())
+      return !!frame && !!el.querySelector('[data-photo-source]')
+    })
+    assert.ok(started)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.locator('[data-moving], [data-photo-source]').first().waitFor({ state: 'detached' })
+    const close = page.locator('dialog[open] .viewer-close')
+    assert.ok(await close.isVisible())
+    await close.evaluate(el => el.click())
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('dialog[open]').waitFor({ state: 'detached' })
+    assert.ok(await button.evaluate(el => document.activeElement === el &&
+      !document.querySelector('[data-photo-source], [data-moving], [data-closing]') &&
+      getComputedStyle(el.querySelector('img')).visibility === 'visible' &&
+      getComputedStyle(document.documentElement).overflowY !== 'hidden'))
+  })
+
+  test('导航在断点处关闭手机菜单，工具目录指示线始终跟随真实章节', async t => {
+    const page = await visit(t, '/tools/flashgaze/', { viewport: phone })
+    const menu = page.locator('.mobile-menu')
+    await menu.locator('summary').click()
+    await page.setViewportSize({ width: 768, height: 900 })
+    await page.waitForFunction(() => !document.querySelector('.mobile-menu').open)
+    assert.equal(await menu.locator('nav').getAttribute('inert'), null)
+    const target = page.locator('[data-tool-pills] a[href="#features"]')
+    await target.click()
+    await target.locator('.tool-section-marker').waitFor({ state: 'attached' })
+    assert.equal(await target.getAttribute('aria-current'), 'location')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize(desktop)
+    const rail = page.locator('aside [data-tool-nav] a[aria-current]')
+    await rail.waitFor()
+    const active = await rail.getAttribute('href')
+    assert.equal(await page.locator('.tool-section-marker').evaluate(el => el.parentElement.getAttribute('href')), active)
+    assert.equal(await page.locator('.tool-section-marker').count(), 1)
+  })
+
   test('筛选和翻页中启用减少动效，首帧立即显示最终画面', async t => {
     const page = await visit(t, '/en/gallery/', { baseURL: galleryUrl(), viewport: desktop })
     await page.locator('astro-island:not([ssr]) [data-gallery-grid]').waitFor()

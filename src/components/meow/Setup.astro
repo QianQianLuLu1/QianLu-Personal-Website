@@ -200,6 +200,10 @@ const settings = zh ? [
   .removal dd { color: var(--accent); font-weight: 560; }
   .removal dd.removed { color: var(--ink); font-weight: 680; }
   .removal:not(:has(:checked)) .removed, .removal:has(:checked) .kept:has(+ .removed) { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .removal dd { transition: opacity var(--duration-fast), translate var(--duration-base) var(--motion-enter); }
+    @starting-style { .removal dd { opacity: .5; translate: 0 calc(4px * var(--motion-distance)); } }
+  }
   @media (max-width: 767px) {
     .setup, .pair { grid-template-columns: minmax(0,1fr); gap: 1.3rem; }
     .wizard p { min-height: 0; }

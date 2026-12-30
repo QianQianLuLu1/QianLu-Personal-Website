@@ -35,9 +35,9 @@ export function bindPressFeedback() {
     pressed = null;
   };
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !(event.target instanceof Element)) return;
+    if (event.button !== 0 || !event.isPrimary || !(event.target instanceof Element)) return;
     const element = event.target.closest<HTMLElement>('.press-glow');
-    if (!element || element.closest(':disabled, [aria-disabled="true"]') || !isGlowEnabled()) return;
+    if (!element || element.closest(':disabled, [aria-disabled="true"], [inert]') || !isGlowEnabled()) return;
     const rect = element.getBoundingClientRect();
     element.style.setProperty('--glow-x', (event.clientX - rect.left) + 'px');
     element.style.setProperty('--glow-y', (event.clientY - rect.top) + 'px');
@@ -48,7 +48,7 @@ export function bindPressFeedback() {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target;
     if (!(target instanceof HTMLElement) || !target.matches('button:enabled, summary, a[href]')) return;
-    if (target.ariaDisabled === 'true' || (event.key === ' ' && target.matches('a'))) return;
+    if (target.closest('[aria-disabled="true"], [inert]') || (event.key === ' ' && target.matches('a'))) return;
     release();
     pressed = target;
     target.dataset.kbPress = 'true';

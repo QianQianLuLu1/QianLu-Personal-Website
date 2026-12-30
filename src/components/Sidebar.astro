@@ -15,9 +15,10 @@ interface Props {
   friends?: FriendLink[];
   stats?: SiteStats | null;
   collapsible?: boolean;
+  showTools?: boolean;
 }
 
-const { lang, posts, friends = [], stats = null, collapsible = false } = Astro.props;
+const { lang, posts, friends = [], stats = null, collapsible = false, showTools = true } = Astro.props;
 const t = ui[lang];
 const activeDays = runningDays(SITE.startedAt);
 
@@ -73,29 +74,31 @@ const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a
       </dl>
     </section>
 
-    <section class="card p-6">
-      <h2 class="widget-title">{t.sidebar.toolsTitle}</h2>
-      <ul class="space-y-3">
-        {
-          TOOLS.map((tool) => {
-            const version = displayVersion(tool.changes);
-            return (
-              <li>
-                <a href={localizePath(`/tools/${tool.slug}/`, lang)} data-preview-link class="sidebar-link group flex items-center gap-3">
-                  <img data-preview-cover src={tool.cover} alt="" width="64" height="44" class="h-11 w-16 shrink-0 rounded-btn border border-line object-cover" loading="lazy" />
-                  <span class="min-w-0">
-                    <span data-preview-title class="block text-sm font-semibold text-ink transition-colors group-hover:text-accent">
-                      {lang === 'zh' ? tool.name : tool.englishName}
+    {showTools && (
+      <section class="card p-6">
+        <h2 class="widget-title">{t.sidebar.toolsTitle}</h2>
+        <ul class="space-y-3">
+          {
+            TOOLS.map((tool) => {
+              const version = displayVersion(tool.changes);
+              return (
+                <li>
+                  <a href={localizePath(`/tools/${tool.slug}/`, lang)} data-preview-link class="sidebar-link group flex items-center gap-3">
+                    <img data-preview-cover src={tool.cover} alt="" width="64" height="44" class="h-11 w-16 shrink-0 rounded-btn border border-line object-cover" loading="lazy" />
+                    <span class="min-w-0">
+                      <span data-preview-title class="block text-sm font-semibold text-ink transition-colors group-hover:text-accent">
+                        {lang === 'zh' ? tool.name : tool.englishName}
+                      </span>
+                      <span class="block text-xs text-muted">v{version.version} · {t.tools.status[version.status]}</span>
                     </span>
-                    <span class="block text-xs text-muted">v{version.version} · {t.tools.status[version.status]}</span>
-                  </span>
-                </a>
-              </li>
-            );
-          })
-        }
-      </ul>
-    </section>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </section>
+    )}
 
     {
       categories.length > 0 && (
@@ -259,7 +262,7 @@ const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1] || a
         panel.hidden = false;
         panel.inert = !open;
         movePanel(panel, open, {
-          fold: true, from: 'translateY(-4px)',
+          fold: true, from: 'translateY(calc(-4px * var(--motion-distance)))',
           done: () => { panel.hidden = !open; },
         });
       }

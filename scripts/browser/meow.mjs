@@ -5,6 +5,87 @@ export function meowTests(visit) {
   const pick = async (page, name, value) =>
     page.locator('label:has(input[name="ms-' + name + '"][value="' + value + '"])').click()
 
+  test('喵星图参数和样片连续改选时只更新内层选择，减少动效立即收尾', async t => {
+    const page = await visit(t, '/tools/meowstarmap/', { viewport: { width: 390, height: 844 } })
+    const settings = page.locator('[data-ms-selector="line"]')
+    await settings.scrollIntoViewIfNeeded()
+    const fields = await settings.evaluate(root => {
+      const pick = value => root.querySelector('[value="' + value + '"]').click()
+      pick('lens')
+      pick('light')
+      const marker = root.querySelector('.ms-selection')
+      return [marker.closest('label').querySelector('input').value, marker.getAnimations().length,
+        root.querySelector('#field-light').getAnimations().length, root.querySelector('#field-lens').getAnimations().length]
+    })
+    assert.deepEqual(fields, ['light', 1, 1, 0])
+    await pick(page, 'tour', 'selection')
+    const album = page.locator('[data-sample-album]')
+    await album.scrollIntoViewIfNeeded()
+    const counts = await album.evaluate(root => {
+      root.querySelector('[data-select-all]').click()
+      root.querySelector('[name="ms-top-rated"]').click()
+      const total = root.querySelector('[data-total]')
+      const count = root.querySelector('[data-count]')
+      return [count.textContent, total.textContent, count.getAnimations().length, total.getAnimations().length,
+        root.querySelectorAll('.print:not([hidden])').length, root.querySelectorAll('input[name="ms-photo"]:checked').length]
+    })
+    assert.deepEqual(counts, ['2', '2', 1, 1, 2, 4])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await album.locator('[name="ms-top-rated"]').uncheck()
+    assert.equal(await album.locator('[name="ms-photo"]:checked:visible').count(), 4)
+    assert.equal(await album.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+    await pick(page, 'tour', 'camera')
+    assert.ok(await page.locator('#field-light').isVisible())
+  })
+
+  test('喵星图连续调整剪辑时间再切工作区，字幕、选中标记和临时层始终对应当前工作区', async t => {
+    const page = await visit(t, '/en/tools/meowstarmap/', { viewport: { width: 1024, height: 768 } })
+    await pick(page, 'plugins', 'create')
+    await page.locator('[data-plugin="editor"] summary').click()
+    const editor = page.locator('[data-plugin-demo="editor"]')
+    await editor.locator('[data-editor-timeline]').waitFor()
+    const result = await editor.evaluate(root => {
+      const pick = (name, value) => root.querySelector('[name="ms-' + name + '"][value="' + value + '"]').click()
+      for (const time of ['4', '1', '7']) pick('editor-time', time)
+      const moving = root.querySelector('[data-time="7"]').offsetHeight > 0
+      pick('editor', 'edit')
+      const cleared = !root.querySelector('canvas')
+      pick('editor', 'studio')
+      return [moving, cleared, root.querySelector('[data-time="7"]').offsetHeight > 0,
+        ...Array.from(root.querySelectorAll('.ms-selection'), el => el.closest('label').querySelector('input').value)]
+    })
+    assert.deepEqual(result, [true, true, true, 'studio', '7'])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForFunction(() => !document.querySelector('[data-plugin-demo="editor"]').getAnimations({ subtree: true }).length)
+    assert.ok(await page.locator('[name="ms-plugins"][value="create"]').isChecked())
+    assert.equal(await editor.locator('[data-workspace]:visible').count(), 1)
+  })
+
+  test('喵星图切换截图后立即放大，慢网下沿用可见画面并在提前关闭后清理', async t => {
+    const gate = Promise.withResolvers()
+    t.after(gate.resolve)
+    const page = await visit(t, '/tools/meowstarmap/', { viewport: { width: 1440, height: 900 } }, p =>
+      p.route(/\/meowstarmap\/grid(-720)?\.webp/, async route => {
+        await gate.promise
+        await route.continue()
+      }), 'domcontentloaded')
+    const gallery = page.locator('.ms-gallery')
+    await gallery.locator('[data-screenshot]:visible img').evaluate(img => img.decode())
+    await pick(page, 'layout', 'grid')
+    const shot = gallery.locator('[data-screenshot="grid"]')
+    await shot.locator('canvas').waitFor()
+    await shot.click()
+    const viewer = page.locator('#ms-viewer')
+    await viewer.locator('canvas').waitFor()
+    assert.equal(await viewer.locator('[aria-busy="true"]').count(), 1)
+    await page.keyboard.press('Escape')
+    await viewer.waitFor({ state: 'hidden' })
+    gate.resolve()
+    await shot.locator('canvas').waitFor({ state: 'detached' })
+    assert.equal(await viewer.locator('img, canvas').count(), 0)
+    assert.ok(await shot.evaluate(el => el === document.activeElement))
+  })
+
   test('喵星图双语导览的首屏、正文和目录边缘对齐，展开插件与文件操作不溢出', async t => {
     for (const prefix of ['', '/en']) {
       const page = await visit(t, prefix + '/tools/meowstarmap/', {

@@ -7,7 +7,7 @@ export function bindDisclosures() {
     const summary = entry.querySelector<HTMLElement>(':scope > summary');
     if (!summary) continue;
     const name = entry.getAttribute('name');
-    let body = entry.querySelector<HTMLElement>(':scope > .changelog-content');
+    let body = entry.querySelector<HTMLElement>(':scope > .changelog-content, :scope > .disclosure-content');
     const collapse = () => { if (entry.open && !body?.inert) change(false); };
     // 页内查找、锚点和原生互斥组也能直接改变 open，不能把上次的 ARIA 值当作开关。
     const syncNative = () => {
@@ -46,7 +46,7 @@ export function bindDisclosures() {
       if (open) entry.open = true;
       body.inert = !open;
       movePanel(body, open, {
-        fold: true, from: 'translateY(-3px)',
+        fold: true, from: 'translateY(calc(-3px * var(--motion-distance)))',
         done: () => {
           if (!open) entry.open = false;
           body!.inert = false;

@@ -36,7 +36,10 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
   const hasPreview = preview.src !== full.src;
   const failed = fullFailed && (!hasPreview || previewFailed);
   const ready = high.loaded || low.loaded || failed;
-  const touch = useRef<{ x: number; y: number; time: number; width: number; origin: number } | null>(null);
+  const touch = useRef<{
+    x: number; y: number; time: number; width: number; origin: number;
+    sampleX: number; sampleTime: number; velocity: number;
+  } | null>(null);
   const x = useMotionValue(0);
 
   // Only a still-selected slide may retire the last decoded picture.
@@ -51,6 +54,20 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
       return () => recovery.stop();
     }
   }, [motionEnabled, present, current, x]);
+
+  useEffect(() => {
+    const cancelDrag = () => {
+      if (!touch.current) return;
+      touch.current = null;
+      x.jump(0);
+    };
+    window.addEventListener('resize', cancelDrag);
+    window.addEventListener('blur', cancelDrag);
+    return () => {
+      window.removeEventListener('resize', cancelDrag);
+      window.removeEventListener('blur', cancelDrag);
+    };
+  }, [x]);
 
   function reset() {
     touch.current = null;
@@ -68,7 +85,10 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
     }
     const width = event.currentTarget.clientWidth;
     x.stop();
-    touch.current = { x: point.clientX, y: point.clientY, time: event.timeStamp, width, origin: x.get() };
+    touch.current = {
+      x: point.clientX, y: point.clientY, time: event.timeStamp, width, origin: x.get(),
+      sampleX: point.clientX, sampleTime: event.timeStamp, velocity: 0,
+    };
   }
 
   function move(event: TouchEvent) {
@@ -78,6 +98,13 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
     const dx = point.clientX - touch.current.x;
     const dy = point.clientY - touch.current.y;
     if (Math.abs(dy) > Math.max(10, Math.abs(dx))) return reset();
+    const elapsed = event.timeStamp - touch.current.sampleTime;
+    if (elapsed >= 12) {
+      const speed = (point.clientX - touch.current.sampleX) / elapsed;
+      touch.current.velocity = speed * .7 + touch.current.velocity * .3;
+      touch.current.sampleX = point.clientX;
+      touch.current.sampleTime = event.timeStamp;
+    }
     if (motionEnabled && Math.abs(dx) > 4) {
       // 起步跟手，接近取景框宽度的三成时逐渐增加阻力。中断回弹时从当前位置继续。
       const limit = Math.min(176, touch.current.width * .3);
@@ -91,14 +118,17 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
     if (!point || !touch.current || event.touches.length || (window.visualViewport?.scale ?? 1) > 1) return reset();
     const dx = point.clientX - touch.current.x;
     const dy = point.clientY - touch.current.y;
-    const speed = Math.abs(dx) / Math.max(1, event.timeStamp - touch.current.time);
+    // 松手时的速度决定换片节奏。拖远后停住或折返，不再沿用起步时的速度。
+    const sampled = touch.current.sampleTime > touch.current.time;
+    const velocity = sampled ? touch.current.velocity : dx / Math.max(1, event.timeStamp - touch.current.time);
+    const speed = event.timeStamp - touch.current.sampleTime > 100 ? 0 : Math.max(0, velocity * Math.sign(dx));
     const threshold = Math.min(72, Math.max(44, touch.current.width * .14));
     if (Math.abs(dx) < threshold * (speed > .55 ? .7 : 1) || Math.abs(dx) < 1.5 * Math.abs(dy)) return reset();
     touch.current = null;
     onStep?.(dx < 0 ? 1 : -1, Math.min(speed, 1));
   }
 
-  const travel = motionEnabled ? motionDistance(36) : 0;
+  const travel = motionEnabled ? motionDistance(32 + speed * 12) : 0;
   const entrance = { x: direction * travel, opacity: 0 };
   return (
     <motion.div
@@ -114,7 +144,7 @@ export default function PhotoSlide({ photo, alt, error, move: slideMove, current
         // 若退场中立即折返，出现层可能已不再提供 custom。
         leave: (step: SlideMove = slideMove) => ({
           x: motionEnabled ? x.get() - step.direction * travel : 0, opacity: 0,
-          transition: { duration: motionEnabled && (ready || previewRef) ? motionSeconds(duration.exit) : 0, ease: curve.ui },
+          transition: { duration: motionEnabled && (ready || previewRef) ? motionSeconds(duration.exit) : 0, ease: curve.swap },
         }),
       }}
       transition={{

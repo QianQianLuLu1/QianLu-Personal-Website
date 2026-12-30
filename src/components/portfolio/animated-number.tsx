@@ -24,7 +24,8 @@ function useInViewOnce(ref: RefObject<HTMLElement | null>) {
   const [state, setState] = useState<'waiting' | 'visible' | 'settled'>('waiting');
   useEffect(() => {
     const element = ref.current;
-    if (!element || typeof IntersectionObserver === 'undefined' ||
+    if (!element || typeof IntersectionObserver === 'undefined' || location.hash ||
+        performance.getEntriesByType('navigation').some(entry => (entry as PerformanceNavigationTiming).type === 'back_forward') ||
         element.getBoundingClientRect().top < innerHeight) {
       setState('settled');
       return;
@@ -32,7 +33,7 @@ function useInViewOnce(ref: RefObject<HTMLElement | null>) {
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
-      setState(document.documentElement.hasAttribute('data-seeking') ? 'settled' : 'visible');
+      setState(document.hidden || document.documentElement.hasAttribute('data-seeking') ? 'settled' : 'visible');
     }, { rootMargin: '0px 0px 24px' });
     observer.observe(element);
     return () => observer.disconnect();

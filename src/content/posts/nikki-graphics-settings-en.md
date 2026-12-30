@@ -2,6 +2,7 @@
 title: "How to balance image quality and frame rate in Infinity Nikki on PC"
 description: "Keep the embroidery on an outfit sharp while turning the camera smoothly. Compare three graphics profiles using the same close-up and the same walk along the river."
 pubDate: 2026-12-27
+updatedDate: 2026-12-30
 lang: en
 translationKey: 'nikki-graphics-settings'
 category: 'Computer Guides'
@@ -37,7 +38,7 @@ Even the smooth profile keeps textures high. Textures use video memory and prese
 3. Run to the next junction and turn toward the water. Walk the route once to warm it up, then record the usual FPS and any hitches.
 4. Lower reflections by one step. Repeat the photo and the route. If that makes little difference, put reflections back and try shadows on their own. Skip any setting your version lacks.
 
-If photo mode and exploration run differently, keep separate notes. A screenshot of each setup makes it easy to switch back by hand.
+Keep separate FPS notes for photo mode and exploration. In Nikki Doctor v0.11.0, save the two recommendations as “Riverside photos” and “River walk” so you can compare them before switching by hand. A screenshot of each setup works too.
 
 ## Give Nikki Doctor a specific target
 

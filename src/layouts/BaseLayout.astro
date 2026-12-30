@@ -2,6 +2,8 @@
 import '@fontsource-variable/inter/opsz.css';
 import '@fontsource-variable/noto-sans-sc/wght.css';
 import '../styles/global.css';
+import '../styles/navigation-motion.css';
+import navigationMotion from '../lib/navigation-motion.js?raw';
 import { motionStyles } from '../components/portfolio/lib/motion';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -173,129 +175,7 @@ const structuredData = [
       })();
     </script>
 
-    <!-- MPA 原生转场只给本次跳转对应的可见卡片命名，返回缓存页后清除。 -->
-    <script is:inline>
-      (function () {
-        var activation = window.navigation?.activation;
-        // 流式 SSR 可能在导航栏之后就触发 pagereveal。仅站内转场等待正文标记，
-        // 慢连接超时则直接显示已到达的内容，首次访问不等待。
-        if ('onpagereveal' in window && activation?.from?.url && activation.navigationType !== 'reload'
-          && new URL(activation.from.url).origin === location.origin
-          && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-          var expect = document.createElement('link');
-          expect.rel = 'expect';
-          expect.href = '#site-footer';
-          expect.setAttribute('blocking', 'render');
-          document.head.append(expect);
-          setTimeout(function () { expect.remove(); }, 350);
-        }
-        // 同一作品可能同时出现在正文、侧栏和上一篇。仅配对真实入口。
-        var previews = '[data-preview-path], [data-preview-link]';
-        var chosen;
-        document.addEventListener('click', function (event) {
-          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          var link = event.target.closest('a[href]');
-          chosen = link && !link.target ? link.closest(previews) : null;
-        }, true);
-        function visible(element) {
-          if (!element) return false;
-          var rect = element.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight &&
-            rect.right > 0 && rect.left < innerWidth;
-        }
-        function pair(event, other) {
-          var transition = event.viewTransition;
-          if (!transition) return;
-          // 快速回退、普通锚点及偏好变更都会跳过快照，此时 ready 会被拒绝。
-          void transition.ready.catch(function () {});
-          var reduce = matchMedia('(prefers-reduced-motion: reduce)');
-          if (reduce.matches) {
-            transition.skipTransition();
-            return;
-          }
-          if (!other?.url) return;
-          var url = new URL(other.url);
-          if (url.origin !== location.origin) return;
-          var entering = event.type === 'pagereveal';
-          if (entering) {
-            // 共享元素已经负责首帧，快照淡出后不应再次移动标题或封面。
-            delete document.documentElement.dataset.intro;
-            var skip = function () { transition.skipTransition(); };
-            reduce.addEventListener('change', skip, { once: true });
-            transition.finished.then(function () { reduce.removeEventListener('change', skip); });
-          }
-          if (location.hash || url.hash) {
-            // Allow only a real gallery deep link. Normal anchors keep native positioning.
-            var id = new URLSearchParams((location.hash || url.hash).slice(1)).get('photo');
-            if (!id) {
-              transition.skipTransition();
-              return;
-            }
-            var photo;
-            if (location.hash) {
-              // 翻页会立即更新地址，上一张照片可能仍在等待新图解码。只衔接同一张。
-              var dialog = document.querySelector('.photo-dialog[open]');
-              var images = dialog?.querySelectorAll('[data-photo-preview] img, .viewer-preview img, .viewer-slide[aria-hidden="false"] img[data-ready="true"]');
-              photo = images?.[images.length - 1];
-              if (photo?.closest('[data-slide-id]')?.dataset.slideId !== id) {
-                transition.skipTransition();
-                return;
-              }
-            } else {
-              var link = Array.from(document.querySelectorAll('[data-home-photo]')).find(function (link) {
-                return link.href === url.href;
-              });
-              photo = link?.querySelector('img');
-            }
-            if (visible(photo)) {
-              photo.dataset.pairedPhoto = '';
-              transition.finished.then(function () { delete photo.dataset.pairedPhoto; });
-            }
-            return;
-          }
-          if (document.querySelector('dialog[open]')) return;
-          var candidates = Array.from(document.querySelectorAll(previews)).filter(function (card) {
-            return new URL(card.dataset.previewPath || card.href, location.href).pathname === url.pathname;
-          });
-          // 未命中往返缓存时，凭历史条目的 key 找回重复入口。每个标签页只记最近一次。
-          var key = window.navigation?.currentEntry?.key;
-          if (key && candidates.length > 1) {
-            try {
-              if (!entering && candidates.includes(chosen)) {
-                sessionStorage.setItem('qianlu.opener', JSON.stringify([key, url.pathname, candidates.indexOf(chosen)]));
-              } else if (entering && !chosen) {
-                var saved = JSON.parse(sessionStorage.getItem('qianlu.opener') || 'null');
-                if (saved && saved[0] === key && saved[1] === url.pathname) chosen = candidates[saved[2]];
-              }
-            } catch {}
-          }
-          var target = candidates.includes(chosen) ? chosen : undefined;
-          if (target && !visible(target.querySelector('[data-preview-title]'))) return;
-          var traversal = (entering ? window.navigation?.activation : event.activation)?.navigationType === 'traverse';
-          if (!target && traversal) {
-            var onScreen = candidates.filter(function (card) { return visible(card.querySelector('[data-preview-title]')); });
-            if (onScreen.length === 1) target = onScreen[0];
-          }
-          if (!target) {
-            if (!entering && !traversal) return;
-            target = document.querySelector('[data-detail]');
-            if (!visible(target?.querySelector('[data-preview-title]'))) return;
-          }
-          target.dataset.paired = '';
-          if (visible(target.querySelector('[data-preview-cover]'))) target.dataset.pairedCover = '';
-          transition.finished.then(function () {
-            delete target.dataset.paired;
-            delete target.dataset.pairedCover;
-          });
-        }
-        window.addEventListener('pageswap', function (event) {
-          pair(event, event.activation && event.activation.entry);
-        });
-        window.addEventListener('pagereveal', function (event) {
-          pair(event, window.navigation && navigation.activation && navigation.activation.from);
-        });
-      })();
-    </script>
+    <script is:inline set:html={navigationMotion} />
 
     {structuredData.map((item) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
   </head>

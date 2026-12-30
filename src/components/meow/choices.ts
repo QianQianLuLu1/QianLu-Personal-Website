@@ -2,72 +2,150 @@ import { moveSelection, resizePanel, playFrames, stopPanel } from '../../lib/pan
 import { duration, motionDistance } from '../portfolio/lib/motion';
 import { keepPreview } from '../portfolio/lib/photo-motion';
 
-// 原生 radio 负责选中、键盘移动与无脚本显示。只在真实 change 时作过渡。
-const groups = '.ms-picker, .ms-appearance fieldset, .ms-reference, [data-export-example]';
+// 同一处只保留一张已显示的画面。连续改选时可把仍在等待的画布直接移到下一格。
+function imageHandoff() {
+  let pending: { canvas: HTMLCanvasElement; events: AbortController } | undefined;
+  const clear = () => {
+    if (!pending) return;
+    pending.events.abort();
+    stopPanel(pending.canvas);
+    pending.canvas.remove();
+    pending = undefined;
+  };
+  const swap = (from: HTMLElement | null, to: HTMLElement) => {
+    const fallback = pending?.canvas;
+    clear();
+    // 只选本组的主图，跳过内嵌折叠项和插件示例里的其他截图。
+    const selector = ':scope > [data-screenshot], :scope > .ms-split > [data-screenshot], ' +
+      ':scope[data-time] > [data-ms-photo], :scope[data-place] > div > [data-ms-photo]';
+    const source = from?.querySelector<HTMLElement>(selector);
+    const layer = to.querySelector<HTMLElement>(selector);
+    const image = layer?.querySelector('img');
+    if (!image || !layer || !source) return false;
+    const canvas = keepPreview(layer, source) ?? fallback;
+    if (!canvas) return false;
+    if (canvas === fallback) layer.append(canvas);
+    else if (source.classList.contains('portrait')) canvas.dataset.portrait = '';
+    const events = new AbortController();
+    pending = { canvas, events };
+    const reveal = async () => {
+      try { await image.decode(); } catch { /* 已加载的图像仍可由浏览器绘制 */ }
+      if (events.signal.aborted) return;
+      playFrames(canvas, [{ opacity: 1 }, { opacity: 0 }], duration.base, 'ui', clear);
+    };
+    // 刚解除隐藏的懒加载图片可能还未选择 srcset，此时直接 decode() 会失败。
+    if (image.complete) {
+      if (image.naturalWidth) void reveal();
+      else clear();
+    } else {
+      const options = { once: true, signal: events.signal };
+      image.addEventListener('load', reveal, options);
+      image.addEventListener('error', clear, options);
+    }
+    return true;
+  };
+  return { swap, clear };
+}
+
+const groups = '.ms-picker, .ms-appearance fieldset, .ms-reference, [data-export-example], [data-ms-selector]';
+const heights = new WeakMap<HTMLElement, number>();
+const sizes = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (target instanceof HTMLElement) heights.set(target, target.offsetHeight);
+  }
+}) : null;
+
+function panelFor(input: HTMLInputElement) {
+  const id = input.getAttribute('aria-controls') || input.getAttribute('aria-describedby');
+  return id ? document.getElementById(id) : null;
+}
+
+const controls = new Map<HTMLElement, { reset: () => void; restore: () => void }>();
+function resetNested(panel: HTMLElement | null) {
+  if (!panel) return;
+  for (const group of panel.querySelectorAll<HTMLElement>(groups)) controls.get(group)?.reset();
+}
+
+// 原生单选负责键盘和无脚本显示。只衔接与当前一组选项直接关联的内容。
 for (const group of document.querySelectorAll<HTMLElement>(groups)) {
   const picker = group.matches('.ms-picker');
-  const output = picker ? group : group.querySelector<HTMLElement>('[aria-live]');
-  let active = group.querySelector<HTMLInputElement>('input[type="radio"]:checked');
-  if (!active) continue;
-  const marker = picker || group.matches('fieldset:not([data-export-example])') ? document.createElement('i') : null;
+  const kind = group.dataset.msSelector;
+  const example = group.matches('[data-export-example]');
+  const checked = () => Array.from(group.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked'))
+    .find(item => item.closest(groups) === group);
+  const initial = checked();
+  if (!initial) continue;
+  let active = initial;
+  const output = picker ? group : kind ? panelFor(active)?.parentElement : group.querySelector<HTMLElement>('[aria-live]');
+  const marker = picker || (kind && kind !== 'pin') || group.matches('.ms-appearance fieldset')
+    ? document.createElement('i') : null;
   if (marker) {
     marker.className = 'ms-selection';
     marker.setAttribute('aria-hidden', 'true');
     active.closest('label')!.append(marker);
+    group.dataset.tracked = '';
   }
-  let height = output?.offsetHeight;
-  if (output && typeof ResizeObserver !== 'undefined') {
-    // 字体、断点和内嵌折叠区都可能改变下一次切换的起点。
-    new ResizeObserver(() => { height = output.offsetHeight; }).observe(output);
+  if (output) {
+    heights.set(output, output.offsetHeight);
+    sizes?.observe(output);
   }
-  let preview: { canvas: HTMLCanvasElement; events: AbortController } | undefined;
-  const clearPreview = () => {
-    if (!preview) return;
-    preview.events.abort();
-    stopPanel(preview.canvas);
-    preview.canvas.remove();
-    preview = undefined;
+  const preview = imageHandoff();
+  let entering: HTMLElement | null = null;
+  const reset = () => {
+    preview.clear();
+    if (marker) stopPanel(marker);
+    if (output) stopPanel(output);
+    if (entering) stopPanel(entering);
+    entering = null;
   };
+  const restore = () => {
+    active = checked() ?? active;
+    if (marker && !marker.parentElement?.contains(active)) active.closest('label')!.append(marker);
+  };
+  controls.set(group, { reset, restore });
   group.addEventListener('change', event => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.closest(groups) !== group) return;
-    // 只切换本组，忽略面板内部独立的示例控件。导出示例的重复文件开关也会更新结果。
-    if (input.name !== active!.name && !group.matches('[data-export-example]')) return;
-    const previous = active!;
+    if (input.name !== active.name && !example) return;
+    const previous = active;
     if (input.type === 'radio') active = input;
-    const current = active!;
-    const label = current.closest('label')!;
-    if (marker) moveSelection(marker, label, 'x');
+    if (active !== previous) resetNested(panelFor(previous));
+    const label = active.closest('label')!;
+    const demo = group.closest('.ms-appearance');
+    const instant = demo?.querySelector(':is([value="off"], [value="reduced"]):checked');
+    if (marker) {
+      if (instant) { stopPanel(marker); label.append(marker); }
+      else moveSelection(marker, label, 'x');
+    }
     if (!output) return;
-    height = resizePanel(output, undefined, height);
-    const panelId = current.getAttribute('aria-controls') || current.getAttribute('aria-describedby');
-    const selected = panelId ? document.getElementById(panelId) : output.querySelector<HTMLElement>('.' + current.value);
-    if (!selected) return;
-    const direction = Math.sign(label.offsetLeft - previous.closest('label')!.offsetLeft);
-    const shift = picker ? 'translateX(' + direction * motionDistance(7) + 'px)' : 'translateY(3px)';
-    playFrames(selected, [{ opacity: .66, transform: shift }, { opacity: 1, transform: 'none' }],
-      picker ? duration.base : duration.fast, 'enter');
-
-    // 面板已切换但下一张截图还未解码时，保留上一张的已显示像素。
-    const fallback = preview?.canvas;
-    clearPreview();
-    const image = selected.querySelector('a[data-screenshot] img');
-    if (!(image instanceof HTMLImageElement) || image.complete) return;
-    const source = document.getElementById(previous.getAttribute('aria-controls') ?? '');
-    const oldShot = source?.querySelector<HTMLElement>('[data-screenshot]');
-    if (!oldShot) return;
-    const canvas = keepPreview(image.parentElement!, oldShot) ?? fallback;
-    if (!canvas) return;
-    if (!canvas.isConnected) image.parentElement!.append(canvas);
-    const events = new AbortController();
-    preview = { canvas, events };
-    const options = { once: true, signal: events.signal };
-    // 懒加载图片刚解除隐藏时可能尚未选择 srcset，直接调用 decode() 会立即失败。
-    image.addEventListener('load', async () => {
-      try { await image.decode(); } catch { /* load 已成功，允许浏览器自行呈现 */ }
-      if (events.signal.aborted) return;
-      playFrames(canvas, [{ opacity: 1 }, { opacity: 0 }], duration.base, 'ui', clearPreview);
-    }, options);
-    image.addEventListener('error', clearPreview, options);
+    if (entering) stopPanel(entering);
+    const height = heights.get(output);
+    if (instant || !height) {
+      stopPanel(output);
+      heights.set(output, output.offsetHeight);
+    } else {
+      heights.set(output, resizePanel(output, undefined, height));
+    }
+    const selected = panelFor(active) ?? (example ? output.querySelector<HTMLElement>('.' + active.value) : null);
+    if (!selected || instant) return;
+    const handoff = preview.swap(panelFor(previous), selected);
+    entering = handoff ? selected.querySelector<HTMLElement>(':scope > .ms-split > div, :scope > p, :scope[data-place] > span') : selected;
+    if (!entering) return;
+    const oldLabel = previous.closest('label')!;
+    const sameRow = Math.abs(label.offsetTop - oldLabel.offsetTop) <= 4;
+    const direction = sameRow ? Math.sign(label.offsetLeft - oldLabel.offsetLeft) : 0;
+    const shift = direction && (picker || kind)
+      ? 'translateX(' + direction * motionDistance(picker ? 7 : 5) + 'px)'
+      : 'translateY(' + motionDistance(3) + 'px)';
+    playFrames(entering, [{ opacity: .66, transform: shift }, { opacity: 1, transform: 'none' }],
+      picker || kind ? duration.base : duration.fast, 'enter');
   });
 }
+
+// 关闭插件、隐藏外层或离开页面时，移除尚未解码的临时像素和未完成的面板动画。
+document.addEventListener('toggle', event => {
+  const element = event.target;
+  if (element instanceof HTMLDetailsElement && !element.open && element.matches('[data-plugin]')) resetNested(element);
+}, true);
+window.addEventListener('pagehide', () => { for (const entry of controls.values()) entry.reset(); });
+window.addEventListener('pageshow', () => { for (const entry of controls.values()) entry.restore(); });

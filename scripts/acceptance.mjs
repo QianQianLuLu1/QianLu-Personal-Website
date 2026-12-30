@@ -13,6 +13,11 @@ const distDir = join(root, 'dist')
 const srcDir = join(root, 'src')
 const removedEndpoint = '/api/site/settings'
 const textExtensions = new Set(['.html', '.js', '.mjs', '.css', '.xml', '.txt', '.json', '.svg', '.map', '.ts', '.tsx', '.astro', '.md'])
+const releases = [
+  { slug: 'meowstarmap', repo: 'MeowStarMap', version: '3.0.0', tag: 'MeowStarMap-3.0.0' },
+  { slug: 'flashgaze', repo: 'FlashGaze', version: '0.3.0', tag: 'skill-v0.3.0' },
+  { slug: 'nikki-doctor', repo: 'infinity-nikki-doctor', version: '0.11.0', tag: 'v0.11.0' }
+]
 
 function read(relativePath) {
   return readFileSync(join(root, relativePath), 'utf8')
@@ -121,7 +126,7 @@ try {
     assert.match(hero, /<h1[^>]*text-display[^>]*>纤璐不会玩摄影<\/h1>/)
     assert.match(hero, /href="#home-content"/)
     assert.ok(!hero.includes('data-typewriter'))
-    const ids = ['home', 'home-content', 'latest-posts', 'journey', 'tools', 'about']
+    const ids = ['home', 'home-content', 'tools', 'latest-posts', 'journey', 'about']
     let previous = -1
     for (const id of ids) {
       const position = html.indexOf(`id="${id}"`)
@@ -144,22 +149,43 @@ try {
     assert.match(html, /<nav[^>]*site-nav[^>]*>[\s\S]*?aria-current="page"/)
   }
 
-  // 空图库首屏指向摄影之路。文章为副按钮，喵星图官网移入工具卡片。
+  // 主按钮始终跳到第二屏的项目区。工具详情、工具源码和站点仓库各有独立入口。
   const enHomeHtml = decodeHtml(enHome.text)
-  for (const [label, html, journeyLabel, postsLabel] of [
-    ['中文首页', home.text, '探索摄影之路', '读最新文章'],
-    ['英文首页', enHome.text, 'Explore my photography journey', 'Read the latest posts']
+  for (const [label, html, prefix, projectsLabel, postsLabel] of [
+    ['中文首页', home.text, '', '看开源项目', '读最新文章'],
+    ['英文首页', enHome.text, '/en', 'Explore open-source projects', 'Read the latest posts']
   ]) {
     const hero = html.match(/<section id="home"[^>]*>[\s\S]*?<\/section>/)[0]
     const primary = hero.match(/<a[^>]*hero-btn-primary[^>]*>[\s\S]*?<\/a>/)[0]
     const secondary = hero.match(/<a[^>]*hero-btn-ghost[^>]*>[\s\S]*?<\/a>/)[0]
-    assert.ok(primary.includes('href="#journey"') && primary.includes(journeyLabel), label)
-    assert.match(primary, /lucide-camera/)
+    assert.ok(primary.includes('href="#tools"') && primary.includes(projectsLabel), label)
     assert.ok(secondary.includes('href="#latest-posts"') && secondary.includes(postsLabel), label)
     assert.doesNotMatch(primary + secondary, /target="_blank"/)
     assert.ok(!hero.includes('meow.qianqianlulu.cn'))
-    const tools = html.match(/<section id="tools"[^>]*>[\s\S]*?<\/section>/)[0]
-    assert.ok(tools.includes('href="https://meow.qianqianlulu.cn" target="_blank" rel="noopener noreferrer"'))
+    assert.equal(html.match(/<section\b[^>]*\bid="tools"/g)?.length, 1, label)
+    const tools = html.match(/<section\b[^>]*\bid="tools"[^>]*>[\s\S]*?<\/section>/)[0]
+    const projects = tools.match(/<article\b[^>]*data-project="[^"]+"[^>]*>[\s\S]*?<\/article>/g) ?? []
+    assert.equal(projects.length, releases.length, label)
+    const external = (block, url) => {
+      const links = (block.match(/<a\b[^>]*>/g) ?? []).filter(link => link.includes('href="' + url + '"'))
+      assert.equal(links.length, 1, label + ' 应有唯一入口 ' + url)
+      assert.match(links[0], /target="_blank"/)
+      assert.match(links[0], /rel="noopener noreferrer"/)
+    }
+    for (const [index, { slug, repo, version }] of releases.entries()) {
+      const card = projects[index]
+      const path = prefix + '/tools/' + slug + '/'
+      assert.ok(card.includes('data-project="' + slug + '"') && card.includes('data-preview-path="' + path + '"'), label + ' ' + slug)
+      assert.ok(card.match(/<a\b[^>]*\bprimary-link\b[^>]*>/)?.[0].includes('href="' + path + '"'), path)
+      assert.match(card, /data-preview-title\b/)
+      assert.match(card, /data-preview-cover\b/)
+      assert.ok(card.includes('v' + version), slug + ' 首页项目卡应显示正式版本号')
+      external(card, 'https://github.com/QianQianLuLu1/' + repo)
+    }
+    external(tools, 'https://meow.qianqianlulu.cn')
+    const more = tools.replace(/<article\b[^>]*>[\s\S]*?<\/article>/g, '')
+    external(more, 'https://github.com/QianQianLuLu1/QianLu-Personal-Website')
+    external(more, 'https://github.com/QianQianLuLu1?tab=repositories')
   }
 
   // Hero 社交入口沿用博客五个外链，排列在参考页按钮下方。
@@ -319,11 +345,7 @@ try {
   assert.match(postsPage.text, /<a [^>]*\btimeline-card\b/)
   for (const prefix of ['', '/en']) {
     const list = (await fetchPage(server.baseUrl, prefix + '/tools/')).text
-    for (const [slug, repo, version, count, release] of [
-      ['meowstarmap', 'MeowStarMap', '3.0.0', 4, 'MeowStarMap-3.0.0'],
-      ['flashgaze', 'FlashGaze', '0.1.2', 3, null],
-      ['nikki-doctor', 'infinity-nikki-doctor', '0.6.1', 2, 'v0.6.1']
-    ]) {
+    for (const { slug, repo, version, tag } of releases) {
       const path = prefix + '/tools/' + slug + '/'
       const detail = await fetchPage(server.baseUrl, path)
       assert.equal(detail.status, 200)
@@ -334,9 +356,9 @@ try {
         assert.ok(detail.text.includes('href="#' + name + '"') && detail.text.includes('id="' + name + '"'))
       }
       const log = detail.text.match(/<ol[^>]*data-changelog[^>]*>[\s\S]*?<\/ol>/)?.[0]
-      assert.ok(log?.includes(prefix ? 'In development' : '开发中'))
+      assert.ok(log, path + ' 应展示更新日志')
       const entries = [...log.matchAll(/<details\b[^>]*>/g)].map(m => m[0])
-      assert.equal(entries.length, count)
+      assert.equal(entries.length, 4, path)
       assert.match(entries[0], /\bopen\b/)
       assert.ok(entries.slice(1).every(entry => !entry.includes(' open')))
       const repoUrl = 'https://github.com/QianQianLuLu1/' + repo
@@ -344,10 +366,10 @@ try {
       const schema = [...detail.text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
         .map(m => JSON.parse(m[1])).find(item => item['@type'] === 'SoftwareApplication')
       assert.equal(schema.softwareVersion, version)
-      assert.equal(schema.downloadUrl, release ? repoUrl + '/releases/tag/' + release : undefined)
-      if (release) assert.ok(detail.text.includes('href="' + schema.downloadUrl + '"'))
-      else assert.ok(!detail.text.includes('FlashGaze/releases'))
+      assert.equal(schema.downloadUrl, repoUrl + '/releases/tag/' + tag)
+      assert.ok(detail.text.includes('href="' + schema.downloadUrl + '"'))
       if (slug === 'meowstarmap') {
+        assert.ok(log.includes(prefix ? 'In development' : '开发中'))
         assert.equal(schema.featureList.length, 5)
         assert.equal(new URL(schema.releaseNotes).pathname, path)
         assert.equal(new URL(schema.releaseNotes).hash, '#changelog')
@@ -382,9 +404,15 @@ try {
         assert.ok(detail.text.includes('MSM_TELEMETRY_DISABLED=1'))
       } else {
         assert.doesNotMatch(detail.text, /data-screenshot=|data-source-progress|data-plugin=/)
+        assert.ok(detail.text.includes('data-project-flow="' + slug + '"'), path + ' 应展示操作流程')
+        assert.ok(entries[0].includes('data-version="' + version + '"') && entries[0].includes('data-status="stable"'), path)
+        assert.doesNotMatch(log, /data-status="development"/)
       }
       if (slug === 'flashgaze') {
+        assert.ok(detail.text.includes('flashgaze-0.3.0.zip'))
+        assert.ok(detail.text.includes('python -I scripts/fg.py --check'))
         const articlePath = prefix + '/posts/flashgaze-scoring-cli/'
+        assert.ok(detail.text.includes('href="' + articlePath + '"'))
         const article = await fetchPage(server.baseUrl, articlePath)
         assert.equal(article.status, 200, articlePath)
         assert.ok(
@@ -401,9 +429,9 @@ try {
         }
       }
       if (slug === 'nikki-doctor') {
-        assert.ok(detail.text.includes('infinity-nikki-doctor-0.6.1.zip'))
-        assert.ok(!detail.text.includes('infinity-nikki-doctor-0.7.0.zip'))
-        assert.ok(detail.text.includes('/blob/v0.6.1/evidence/quality-review/README.md'))
+        assert.ok(detail.text.includes('infinity-nikki-doctor-0.11.0.zip'))
+        assert.ok(detail.text.includes('infinity-nikki-doctor-0.11.0-marketplace.zip'))
+        assert.ok(detail.text.includes('/blob/v0.11.0/evidence/quality-review/README.md'))
         const guides = ['nikki-pc-troubleshooting', 'nikki-graphics-settings', 'nikki-shader-cache']
         for (const guide of guides) {
           const url = prefix + '/posts/' + guide + '/'
@@ -760,8 +788,7 @@ try {
   for (const cls of [
     'card about-person-card',
     'about-link-btn',
-    'about-social-link group',
-    'card about-project-card group'
+    'about-social-link group'
   ]) {
     assert.ok(aboutHtmlDecoded.includes(cls), `关于页卡片应使用对应组件样式：${cls}`)
   }
@@ -1000,7 +1027,16 @@ try {
     const html = prefix ? enAbout.text : about.text
     const website = ldBlocksOf(html).find(item => item['@type'] === 'WebSite')
     assert.equal(website?.description, ui[lang].siteDescription)
-    assert.ok(html.includes('data-about-project="nikki-doctor"') && html.includes('href="' + toolPath + '"'))
+    const projects = html.match(/<a\b[^>]*data-about-project="[^"]+"[^>]*>/g) ?? []
+    assert.equal(projects.length, 3)
+    for (const [slug, href] of [
+      ['meowstarmap', 'https://meow.qianqianlulu.cn'],
+      ['flashgaze', 'https://github.com/QianQianLuLu1/FlashGaze'],
+      ['nikki-doctor', toolPath]
+    ]) {
+      const link = projects.find(tag => tag.includes('data-about-project="' + slug + '"'))
+      assert.ok(link?.includes('href="' + href + '"'), lang + ' 关于页项目应指向 ' + href)
+    }
     assert.match(html, /data-site-guide\b/)
     const links = html.match(/<a\b[^>]*data-guide="[^"]+"[^>]*>/g) ?? []
     assert.equal(links.length, 3)

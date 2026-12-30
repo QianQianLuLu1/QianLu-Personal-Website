@@ -5,7 +5,7 @@ export function observeEntrances() {
   if (!document.documentElement.matches('[data-intro], [data-fresh]') ||
       !('IntersectionObserver' in window) || !Element.prototype.animate) return;
   // 阅读列表始终静止。摄影之路只在图示层聚焦，阶段说明和其它正文跟随原生滚动。
-  const targets = document.querySelectorAll('h2[data-reveal], #journey [data-journey-art]');
+  const targets = document.querySelectorAll('h2[data-reveal], [data-journey-art], [data-journey-photo]');
   if (!targets.length) return;
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -47,14 +47,22 @@ export function observeEntrances() {
       if (!pending.has(target) || !isIntersecting || reduce.matches || document.hidden || root.hasAttribute('data-seeking') ||
           boundingClientRect.top < innerHeight * .55 || target.matches(':focus-within')) continue;
 
-      const artwork = target.hasAttribute('data-journey-art');
-      const animation = target.animate([
-        artwork ? { opacity: .68, transform: 'scale(.91)' } :
-          { opacity: .78, transform: 'translateY(' + motionDistance(7) + 'px)' },
-        { opacity: 1, transform: 'none' },
-      ], { duration: motionMs(artwork ? duration.image : duration.travel), easing: easing('enter'),
-        delay: artwork ? motionMs(delay) : 0, fill: 'backwards' });
-      delay = Math.min(delay + duration.step, duration.press);
+      const photo = target.hasAttribute('data-journey-photo');
+      const artwork = target.getAttribute('data-journey-art');
+      // 图片在自身画框内由略大回到原取景。慢图继续交给解码后的淡入，避免重复入场。
+      if (photo && !target.matches('[data-ready="true"]')) continue;
+      const frames: Keyframe[] = photo
+        ? [{ transform: 'scale(1.04)' }, { transform: 'none' }]
+        : artwork
+          ? [{ opacity: .7, transform: artwork === 'gear' ? 'scale(.9) rotate(-22deg)' : 'scale(.9)' },
+             { opacity: 1, transform: 'none' }]
+          : [{ opacity: .78, transform: 'translateY(' + motionDistance(7) + 'px)' },
+             { opacity: 1, transform: 'none' }];
+      const animation = target.animate(frames, {
+        duration: motionMs(photo ? duration.slow : artwork ? duration.image : duration.travel),
+        easing: easing('enter'), delay: artwork ? motionMs(delay) : 0, fill: 'backwards',
+      });
+      if (artwork) delay = Math.min(delay + duration.step, duration.press);
       active.set(target, animation);
       animation.onfinish = animation.oncancel = () => active.delete(target);
     }

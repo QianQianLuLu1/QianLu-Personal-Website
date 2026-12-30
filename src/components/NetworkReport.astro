@@ -1,0 +1,62 @@
+---
+import { ArrowUpRight } from 'lucide-react';
+import type { Lang } from '../i18n/ui';
+
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const source = 'https://github.com/QianQianLuLu1/infinity-nikki-doctor/blob/v0.11.0/evidence/quality-review/packet-loss.html';
+// The first 16 synchronized samples in the published demo, 2 s apart up to the incident.
+const traces = [
+  { label: zh ? '游戏延迟' : 'Latency', unit: 'ms', limit: 150, readings: [36, 41, 37, 42, 38, 43, 39, 44, 40, 139, 144, 140, 145, 141, 146, 142] },
+  { label: zh ? '丢包率' : 'Packet loss', unit: '%', limit: 5, readings: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2.5, 4, 0, 0, 3, 1.5, 0] },
+  { label: zh ? '帧率' : 'Frame rate', unit: 'FPS', limit: 60, readings: [60, 59, 58, 60, 59, 58, 60, 59, 58, 60, 59, 58, 60, 59, 58, 60] }
+];
+---
+
+<div data-project-flow="nikki-doctor" class="rounded-card bg-surface-muted p-4 sm:p-6">
+  <div class="flex flex-wrap items-center justify-between gap-x-3">
+    <h3 class="text-lg font-semibold">{zh ? '卡顿前的 30 秒' : 'The 30 seconds leading up to a stutter'}</h3>
+    <a href={source} target="_blank" rel="noopener noreferrer"
+      class="motion-link inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent">
+      {zh ? '模拟报告' : 'Simulated report'} <ArrowUpRight size={16} aria-hidden="true" />
+    </a>
+  </div>
+  <p class="text-sm leading-relaxed text-ink-soft">
+    {zh ? '把同一时段的三组读数对齐。第 18 秒延迟从 40 ms 跳到 139 ms，帧率始终在 58–60 FPS。下一步，核对当时其他应用有没有网络波动。'
+        : 'Line up all three readings. Latency jumped from 40 to 139 ms at 18 seconds while frame rate stayed within 58–60 FPS. Next, check whether other apps had network issues at the same time.'}
+  </p>
+  <dl class="traces">
+    {traces.map(({ label, unit, limit, readings }) => {
+      const points = readings.map((value, i) => `${i * 20},${60 - value / limit * 60}`).join(' ');
+      return (
+        <div class="trace">
+          <dt class="text-muted">{label}</dt>
+          <dd>
+            <strong class="font-semibold">{Math.min(...readings)}–{Math.max(...readings)} {unit}</strong>
+            <svg viewBox="0 -4 300 68" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0V60H300V0 M100 0V60 M200 0V60" stroke="var(--line-strong)" fill="none" vector-effect="non-scaling-stroke" />
+              <polygon points={`0,60 ${points} 300,60`} fill="currentColor" opacity=".09" />
+              <polyline points={points} fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+            </svg>
+          </dd>
+        </div>
+      );
+    })}
+  </dl>
+  <div class="axis" aria-hidden="true">
+    {['0', '10', '20', '30'].map(second => <span>{second} s</span>)}
+  </div>
+</div>
+
+<style>
+  [data-project-flow] { --label-width: clamp(5.8rem, 15vw, 8.5rem); }
+  .traces { margin-top: 1.25rem; display: grid; gap: .9rem; font-size: clamp(.78rem, 1.8vw, .9rem); }
+  .trace { display: grid; grid-template-columns: var(--label-width) minmax(0, 1fr); align-items: center; gap: .2rem 0; }
+  .trace dt { align-self: end; }
+  .trace dd { display: contents; }
+  .trace strong { grid-row: 2; align-self: start; font-variant-numeric: tabular-nums; }
+  .trace svg { grid-area: 1 / 2 / 3; width: 100%; height: 3.1rem; color: var(--accent); }
+  .trace:nth-child(2) svg { color: var(--accent-2); }
+  .axis { display: flex; justify-content: space-between; margin: .25rem 0 0 var(--label-width); color: var(--muted); font-size: .75rem; }
+</style>

@@ -61,8 +61,14 @@ export default function SpotlightCanvas() {
       targetY = event.clientY - bounds.top;
       if (!active) {
         active = true;
+        // 首次进入先把不可见的光斑放到指针下，避免从上一次停住的位置闪入。
+        x = targetX;
+        y = targetY;
+        canvas.style.transform = 'translate3d(' + (x - RADIUS) + 'px,' + (y - RADIUS) + 'px,0)';
         canvas.setAttribute('data-lit', '');
-      } else if (!raf) last = performance.now();
+        return;
+      }
+      if (!raf) last = performance.now();
       if (!raf) raf = requestAnimationFrame(tick);
     };
 

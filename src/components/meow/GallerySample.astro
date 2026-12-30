@@ -40,8 +40,15 @@ const photos = [
   </div>
 </fieldset>
 <script>
+  import { capturePositions, moveRetained, playFrames, resizePanel, stopPanel } from '../../lib/panel';
+  import { duration, motionDistance } from '../portfolio/lib/motion';
+
   for (const album of document.querySelectorAll<HTMLElement>('[data-sample-album]')) {
     const photos = [...album.querySelectorAll<HTMLInputElement>('[name="ms-photo"]')];
+    const prints = album.querySelector<HTMLElement>('.prints')!;
+    const tiles = photos.map(photo => photo.closest('label')!);
+    const count = album.querySelector<HTMLElement>('[data-count]')!;
+    const total = album.querySelector<HTMLElement>('[data-total]')!;
     const filter = album.querySelector<HTMLInputElement>('[name="ms-favorites"]')!;
     const rating = album.querySelector<HTMLInputElement>('[name="ms-top-rated"]')!;
     const all = album.querySelector<HTMLButtonElement>('[data-select-all]')!;
@@ -51,13 +58,43 @@ const photos = [
       return (!filter.checked || tile.classList.contains('favorite')) &&
         (!rating.checked || tile.classList.contains('top'));
     });
-    const update = () => {
+    const number = (element: HTMLElement, value: number, animate: boolean) => {
+      const delta = value - Number(element.textContent);
+      if (!delta) return;
+      element.textContent = String(value);
+      if (animate) playFrames(element, [
+        { opacity: .5, transform: 'translateY(' + Math.sign(delta) * motionDistance(5) + 'px)' },
+        { opacity: 1, transform: 'none' },
+      ], duration.fast, 'enter');
+    };
+    const update = (animate = true) => {
       const matches = visible();
-      album.querySelector('[data-count]')!.textContent = String(matches.filter(item => item.checked).length);
-      album.querySelector('[data-total]')!.textContent = String(matches.length);
+      number(count, matches.filter(item => item.checked).length, animate);
+      number(total, matches.length, animate);
+    };
+    const filterPhotos = (animate: boolean) => {
+      const matches = visible();
+      const render = () => {
+        tiles.forEach((tile, i) => { tile.hidden = !matches.includes(photos[i]); });
+        update(animate);
+      };
+      if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return render();
+      // 在原生复选框已经更新、样片还在原位时取景，保留仍匹配的照片和勾选状态。
+      const before = capturePositions(tiles);
+      resizePanel(prints, render, prints.offsetHeight, () => {
+        moveRetained(before, { ms: duration.base });
+        for (const tile of tiles) {
+          if (tile.hidden || before.has(tile)) continue;
+          playFrames(tile, [{ opacity: .4, transform: 'scale(.975)' }, { opacity: 1, transform: 'none' }],
+            duration.base, 'enter');
+        }
+      });
     };
     all.hidden = clear.parentElement!.hidden = false;
-    album.addEventListener('change', update);
+    album.addEventListener('change', event => {
+      if (event.target === filter || event.target === rating) filterPhotos(true);
+      else update();
+    });
     all.addEventListener('click', () => {
       for (const photo of visible()) photo.checked = true;
       update();
@@ -66,8 +103,15 @@ const photos = [
       for (const photo of photos) photo.checked = false;
       update();
     });
-    window.addEventListener('pageshow', update);
-    update();
+    const reset = () => { [prints, count, total, ...tiles].forEach(stopPanel); };
+    window.addEventListener('pagehide', reset);
+    window.addEventListener('pageshow', () => filterPhotos(false));
+    window.addEventListener('resize', reset);
+    album.closest('.ms-picker')?.addEventListener('change', event => {
+      if (event.target instanceof Element && event.target.matches('[name="ms-tour"]')) reset();
+    });
+    filterPhotos(false);
+    album.dataset.enhanced = '';
   }
 </script>
 <style>
@@ -79,9 +123,12 @@ const photos = [
   .filters input { accent-color: var(--accent); width: 1rem; height: 1rem; }
   button { margin-inline-start: auto; color: var(--accent); font-weight: 560; }
   button:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .prints { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-top: .4rem; }
-  .album:has([name="ms-favorites"]:checked) .print:not(.favorite),
-  .album:has([name="ms-top-rated"]:checked) .print:not(.top) { display: none; }
+  .prints {
+    display: grid; align-content: start; grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: .75rem; margin-top: .4rem; overflow-clip-margin: 6px;
+  }
+  .album:not([data-enhanced]):has([name="ms-favorites"]:checked) .print:not(.favorite),
+  .album:not([data-enhanced]):has([name="ms-top-rated"]:checked) .print:not(.top) { display: none; }
   .print { min-width: 0; position: relative; cursor: pointer; }
   .print input { position: absolute; inset: 0; z-index: 1; cursor: pointer; width: 100%; height: 100%; opacity: 0; }
   .frame { display: grid; aspect-ratio: 1.25; border-radius: .8rem; position: relative; overflow: hidden; background: var(--surface-muted); }
@@ -89,7 +136,7 @@ const photos = [
   .tick, .favorite-icon { position: absolute; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; top: .5rem; right: .5rem; border-radius: 50%; color: white; background: #17191f7a; }
   .favorite-icon { left: .5rem; right: auto; }
   .tick { border: 1.5px solid white; }
-  .print input:not(:checked) + .frame .tick :global(svg) { display: none; }
+  .print input:not(:checked) + .frame .tick :global(svg) { opacity: 0; }
   .print input:checked + .frame .tick { background: var(--accent); color: var(--on-accent); }
   .print input:checked + .frame { outline: 3px solid var(--accent); outline-offset: -3px; }
   .print input:focus-visible + .frame { outline: 2px dashed var(--ink); outline-offset: 3px; }
@@ -97,7 +144,15 @@ const photos = [
   .info { margin-block: .45rem; justify-content: space-between; }
   .info > span { color: var(--accent); }
   .bar { color: var(--ink-soft); border-top: 1px solid var(--line); margin-top: .3rem; }
-  @media (hover:hover) and (prefers-reduced-motion:no-preference) { .print:hover :global(img) { scale: 1.03; } }
+  [data-count], [data-total] { display: inline-block; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tick { transition: background-color var(--duration-fast) var(--motion-ui); }
+    .tick :global(svg) { transition: opacity var(--duration-press), scale var(--duration-base) var(--motion-enter); }
+    .print input:not(:checked) + .frame .tick :global(svg) { scale: .55; }
+    .frame { transition: scale var(--duration-fast) var(--motion-enter); }
+    .print input:active + .frame { scale: .984; transition-duration: var(--duration-press); }
+  }
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) { .print:hover :global(img) { scale: 1.03; } }
   @media (max-width: 639px) { .prints { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   @media (forced-colors: active) { .tick { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 </style>

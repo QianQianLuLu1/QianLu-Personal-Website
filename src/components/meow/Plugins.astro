@@ -29,7 +29,7 @@ const icons = { pick: ScanLine, create: Film, recap: MapPin, share: Share2, syst
               <span><strong>{plugin.name[lang]}</strong><span>{plugin.use[lang]}</span></span>
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
-            <div class="shelf">
+            <div class="disclosure-content"><div class="shelf">
               <div data-plugin-demo={plugin.id}>
                 {plugin.id === 'editor' ? <PluginEditor lang={lang} />
                   : group.id === 'share' || group.id === 'system' ? <PluginSteps lang={lang} plugin={plugin} />
@@ -48,7 +48,7 @@ const icons = { pick: ScanLine, create: Film, recap: MapPin, share: Share2, syst
                   {zh ? '12 月 29 日纳入 dev 分支的源码' : 'Source added to dev on December 29'}<ArrowUpRight size={16} aria-hidden="true" />
                 </a>}
               </div>
-            </div>
+            </div></div>
           </details>
         ))}
       </div>

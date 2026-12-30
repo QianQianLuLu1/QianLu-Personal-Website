@@ -21,6 +21,12 @@ export function motionDistance(px: number) {
   return compactScreen?.matches ? Math.round(px * compactDistance) : px;
 }
 
+/** 实际坐标不缩短。小幅调整更快到位，长距离也不超过该交互的标准时长。 */
+export function travelTime(ms: number, distance: number, span: number) {
+  const progress = Math.min(1, Math.abs(distance) / Math.max(1, span));
+  return Math.round(ms * (.6 + .4 * Math.sqrt(progress)));
+}
+
 export const curve = {
   ui: [0.2, 0.8, 0.2, 1],
   enter: [0.22, 1, 0.36, 1],

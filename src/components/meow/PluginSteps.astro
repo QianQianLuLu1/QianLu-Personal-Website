@@ -63,7 +63,7 @@ const usage = [
 ] as const;
 ---
 <div class="steps">
-  <PluginControls name={plugin.id + '-step'} label={plugin.name[lang]} options={items.map(([, name], i) => [String(i+1), name])} />
+  <PluginControls name={plugin.id + '-step'} panels label={plugin.name[lang]} options={items.map(([, name], i) => [String(i+1), name])} />
   {plugin.id === 'sync' && <div class="sync"><Screenshot lang={lang} shot="sync" sizes="(min-width: 768px) 460px, 90vw" /></div>}
   {(plugin.id === 'assistant' || plugin.id === 'cross-share') && (
     <div class="devices" aria-hidden="true">
@@ -83,7 +83,7 @@ const usage = [
   )}
   <div aria-live="polite">
     {items.map(([Icon, , heading, copy], i) => (
-      <div class="step" data-step={i + 1}>
+      <div class="step" data-step={i + 1} id={'ms-' + plugin.id + '-step-' + (i + 1)}>
         <div><Icon size={22} aria-hidden="true" /><strong>{heading}</strong></div>
         <p>{copy}</p>
       </div>
@@ -104,6 +104,7 @@ const usage = [
   .steps:not(:has([value="4"]:checked)) [data-step="4"],
   .steps:has([value="1"]:checked) .web > span:last-child { display: none; }
   .step { margin: .75rem 0 0; padding: .95rem 1rem; background: var(--accent-soft); border-radius: .85rem; }
+  .steps > [aria-live] { display: flow-root; overflow-clip-margin: 4px; }
   .step > div { display: flex; gap: .65rem; align-items: center; color: var(--accent); }
   .step :global(svg) { flex: none; }
   p { margin-top: .45rem; font-size: .93rem; line-height: 1.65; color: var(--ink-soft); }
@@ -114,4 +115,10 @@ const usage = [
   .devices > div { overflow: hidden; border: .25rem solid #202b38; border-radius: .65rem; box-shadow: var(--shadow-card); }
   .desktop { width: 51%; aspect-ratio: 16/10; }
   .phone { width: 19%; aspect-ratio: 9/16; }
+  @media (prefers-reduced-motion: no-preference) {
+    .devices :global(svg) { transition: translate var(--duration-base) var(--motion-enter); }
+    .steps:has([value="2"]:checked) .devices :global(svg) { translate: calc(5px * var(--motion-distance)); }
+    .web > span:last-child { transition: opacity var(--duration-fast), translate var(--duration-base) var(--motion-enter); }
+    @starting-style { .web > span:last-child { opacity: .45; translate: 0 calc(4px * var(--motion-distance)); } }
+  }
 </style>

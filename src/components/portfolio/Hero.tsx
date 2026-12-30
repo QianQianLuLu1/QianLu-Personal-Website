@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, Camera, Pause, Play } from 'lucide-react';
+import { ArrowDown, ArrowRight, CodeXml, Pause, Play } from 'lucide-react';
 
 import SpotlightCanvas from './canvas/SpotlightCanvas';
 import AuroraBackground from './background/AuroraBackground';
@@ -24,10 +24,9 @@ interface Props {
   social: Copy['social'];
   socialTitle: string;
   hasPosts: boolean;
-  galleryHref?: string;
 }
 
-export default function Hero({ hero, social, socialTitle, hasPosts, galleryHref }: Props) {
+export default function Hero({ hero, social, socialTitle, hasPosts }: Props) {
   const motionTier = useMotionTier();
   const [still, setStill] = useState(false);
   const backgroundAction = still ? hero.resumeBackground : hero.pauseBackground;
@@ -61,8 +60,14 @@ export default function Hero({ hero, social, socialTitle, hasPosts, galleryHref 
     const nativeScroll = CSS.supports('view-timeline-name: --hero-exit') &&
       CSS.supports('animation-range: exit-crossing 0% exit-crossing 100%');
     let visible = true;
-    const pause = () => section.toggleAttribute('data-paused',
-      !visible || document.hidden || !!document.querySelector('.site-dialog[open]'));
+    const pause = () => {
+      const blocked = !visible || document.hidden || !!document.querySelector('.site-dialog[open]');
+      section.toggleAttribute('data-paused', blocked);
+      const trigger = scrollTrigger.current;
+      if (!trigger || section.hasAttribute('data-still')) return;
+      if (blocked) trigger.disable(false);
+      else trigger.enable(false);
+    };
     const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       pause();
@@ -91,7 +96,7 @@ export default function Hero({ hero, social, socialTitle, hasPosts, galleryHref 
             scale: 1.05, yPercent: 2, ease: 'none',
             scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: true },
           }).scrollTrigger;
-          if (section.hasAttribute('data-still')) scrollTrigger.current?.disable(false);
+          if (section.matches('[data-still], [data-paused]')) scrollTrigger.current?.disable(false);
         }, section);
         revert = () => {
           scrollTrigger.current = undefined;
@@ -168,9 +173,9 @@ export default function Hero({ hero, social, socialTitle, hasPosts, galleryHref 
             className="hero-actions mb-14 flex flex-col justify-center gap-3 sm:flex-row sm:gap-4"
           >
             <Button size="lg" asChild>
-              <a className="hero-btn-primary" href={galleryHref ?? '#journey'}>
-                <Camera aria-hidden="true" />
-                {galleryHref ? hero.ctaGallery : hero.ctaJourney}
+              <a className="hero-btn-primary" href="#tools">
+                <CodeXml aria-hidden="true" />
+                {hero.ctaProjects}
               </a>
             </Button>
             {hasPosts && (
