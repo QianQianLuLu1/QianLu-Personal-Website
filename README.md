@@ -33,14 +33,14 @@
 
 ## 常用命令
 
-在含 [package.json](package.json) 的博客根目录使用 Node.js **22.23.4 或更高版本** 和 npm。首次运行或锁文件变化时先安装依赖。
+在含 [package.json](package.json) 的博客根目录使用 **Node.js ≥ 22.23.4** 和 **npm ≥ 9.6.5**。首次运行或锁文件变化时，用 `npm ci` 安装依赖。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-打开 [localhost:4321](http://localhost:4321/)。无需配置后台就能浏览本地文章、英文译文和工具导览。此时图库与友链为空，访问量隐藏。要使用本机后台，参考 [.env.example](.env.example) 设置 `.env`，然后重启开发服务器。
+打开 [localhost:4321](http://localhost:4321/)。未设置 `ADMIN_API_BASE` 时可以浏览本地文章、英文译文和工具导览，图库与友链为空，侧栏隐藏站点汇总统计。浏览器单独读取 `PUBLIC_ADMIN_API_BASE`，未设置时默认向 `http://127.0.0.1:8787` 请求留言和页面访问量。可参考 [.env.example](.env.example) 在 `.env` 中分别设置两个地址，然后重启开发服务器。
 
 <details>
 <summary>检查、测试、构建与启动命令</summary>
@@ -54,16 +54,18 @@ npm run dev
 | `npm run test:browser` | 构建后在 Chromium、Firefox 和 WebKit 中回归导航、搜索、滚动、图库、表单和无脚本阅读 |
 | `npm run build` | 生成 `dist/client/` 和 `dist/server/entry.mjs` 等服务端文件 |
 | `npm run preview` | 在构建成功后预览本地 `dist/` |
-| `npm start` | 从[部署目录](#运行-node-服务)读取 `.env` 并启动 `./server/entry.mjs` |
+| `npm start` | 在[部署目录](#运行-node-服务)中启动 `./server/entry.mjs`，有 `.env` 时加载该文件 |
 
-集成测试、验收测试和浏览器测试都会写入 `dist/`，在同一目录运行时请分开执行。需要直接启动源码目录的构建产物时，使用 `node --env-file-if-exists=.env ./dist/server/entry.mjs`。
+在源码根目录执行 `npm run build` 后，可用 `node --env-file-if-exists=.env ./dist/server/entry.mjs` 直接启动构建产物。部署目录的 `server/` 则与 `package.json` 同级。
+
+集成、验收和浏览器测试都会重新构建 `dist/`。在同一工作目录并行运行可能覆盖彼此的产物。[集成测试](scripts/integration/contentSource.test.mjs)把浏览器接口地址设为 `https://public.example.test`。测试后如需预览或部署，请按目标环境重新构建。
 
 </details>
 
 <details>
 <summary>运行浏览器回归，按引擎或交互筛选用例</summary>
 
-首次运行[浏览器测试](scripts/browser/motion.test.mjs)前，执行 `npx playwright install chromium firefox webkit`。测试使用本地 SSR、模拟图库与拦截的表单响应，不写入真实后台。在已有最新构建时可以直接执行 `node --test scripts/browser/motion.test.mjs`。环境变量 `BROWSER_ENGINE` 可设为 `chromium`、`firefox` 或 `webkit`，只运行指定引擎。触屏滑动使用 Chromium 的触控事件模拟。
+缺少 Playwright 浏览器时，可用 `npx playwright install chromium firefox webkit` 安装。[浏览器测试](scripts/browser/motion.test.mjs)使用本地 SSR、模拟图库与拦截的表单响应。已有最新构建时，可以直接执行 `node --test scripts/browser/motion.test.mjs`。环境变量 `BROWSER_ENGINE` 可设为 `chromium`、`firefox` 或 `webkit`，只运行指定引擎。触屏滑动使用 Chromium 的触控事件模拟。
 
 要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会同时加载[连续操作用例](scripts/browser/continuity.mjs)和[喵星图用例](scripts/browser/meow.mjs)，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢速图片和脚本、加载失败、浏览器返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。
 
@@ -116,8 +118,8 @@ flowchart TD
 
 | 变量 | 生效位置 | 未设置时的行为 |
 | --- | --- | --- |
-| `ADMIN_API_BASE` | 服务端读取文章、友链、照片和站点统计，生产环境通过进程环境或部署目录的 `.env` 提供 | 使用本地中文文章，友链和照片为空，隐藏访问量 |
-| `PUBLIC_ADMIN_API_BASE` | 构建时写入浏览器调用的公开地址，供留言、访问统计和友链申请使用 | 默认 `http://127.0.0.1:8787`，部署前改为读者能访问的地址 |
+| `ADMIN_API_BASE` | 服务端读取文章、友链、照片和站点统计，生产环境通过进程环境或部署目录的 `.env` 提供 | 使用本地中文文章和配套译文，友链和照片为空，隐藏站点汇总统计 |
+| `PUBLIC_ADMIN_API_BASE` | 构建时写入浏览器调用的公开地址，供留言、页面访问计数和友链申请使用 | 默认 `http://127.0.0.1:8787`，生产构建时使用读者能访问的地址 |
 | `SITE_DATA_CACHE_TTL_SECONDS` | 每个 SSR 进程独立缓存数据，单位为秒 | 开发环境 2 秒，生产环境 60 秒。设为 `0` 关闭复用 |
 
 服务端配置变更后重启进程，公开地址变更后重新构建。示例文件指定了两个后台地址和 60 秒缓存。
@@ -133,10 +135,10 @@ flowchart TD
 
 | 后台接口 | 响应与异常处理 |
 | --- | --- |
-| `GET /api/site/posts` | 后台决定普通文章的发布状态。喵星图 3.0 专题单独比较修订日期，随站稿补入缺失条目，空列表只显示随站稿。请求失败时回退全部未标记草稿的本地中文源。英文译文始终从本地匹配 |
+| `GET /api/site/posts` | 根据[选稿规则](#写文章)合并后台中文稿与本地稿件。英文译文始终从本地匹配 |
 | `GET /api/site/friends` | 按后台顺序显示友链，失败时使用空列表 |
 | `GET /api/site/photos` | 从返回的有效照片生成预览和图库，失败时使用空列表 |
-| `GET /api/site/stats` | 读取 `totalViews`、`todayViews` 和可选的 `asOf`。零访问量正常显示，失败或计数无效时隐藏访问量 |
+| `GET /api/site/stats` | `totalViews` 和 `todayViews` 都需为有限数值，`asOf` 可选。计数去掉小数部分，负数按零显示。请求失败或计数无效时隐藏站点汇总统计 |
 
 </details>
 
@@ -148,7 +150,7 @@ flowchart TD
 显式将 `PUBLIC_ADMIN_API_BASE` 设为空字符串时，留言和友链申请使用同源路径，浏览器跳过访问统计。
 
 - 文章下方与 `/guestbook/` 通过 `/api/site/comments` 读取和提交留言。文章目标为 `post:<translationKey>`。读取失败显示错误，成功且列表为空时显示空状态。提交返回 HTTP 201 后提示等待审核并清空正文。
-- 页面通过 `POST /api/site/views` 获取路径访问量。浏览器在 `sessionStorage` 记录已计数的路径，同一会话再次访问时仍会请求，但发送 `increment: false`。文章页用返回的 `views` 更新阅读量。
+- 页面通过 `POST /api/site/views` 获取当前路径的访问量。增量请求成功后，浏览器尝试把路径记入 `sessionStorage`。同一会话再次读到该记录时，仍会请求计数并发送 `increment: false`。文章页用返回的 `views` 更新阅读量。
 - 友链表单向 `/api/site/friend-applications` 提交申请，字段和错误处理见[友情链接申请](#友情链接申请)。
 
 </details>
@@ -157,7 +159,7 @@ flowchart TD
 
 | 要更新的内容 | 从哪里开始 | 何时生效 |
 | --- | --- | --- |
-| 中文文章、作品、友链 | 管理后台的个人主页栏目 | 发布或通过审核后，下一次服务端缓存刷新 |
+| 后台中文稿、作品、友链 | 管理后台 | 公开接口返回变更后，下一次服务端缓存刷新 |
 | 本地文章、随站稿、英文译文 | [src/content/posts/](src/content/posts/) | 重新构建并部署，中文源需符合选稿规则 |
 | 拍摄参数、工具导览、维护者资料 | [src/data/](src/data/) | 重新构建并部署 |
 | 站点简介与中英文导航 | [src/i18n/ui.ts](src/i18n/ui.ts) | 重新构建并部署 |
@@ -167,9 +169,17 @@ flowchart TD
 
 ### 写文章
 
-有后台时，在管理后台「个人主页 → 主页文章」发布中文源文章。后台的 slug 对应 `translationKey`。如需在离线开发或接口异常时提供内容，在 [src/content/posts/](src/content/posts/) 中维护中文 Markdown，文件名可沿用 `<translationKey>-zh.md`。
+博客从 [`GET /api/site/posts`](src/lib/posts/adminApiSource.ts) 的 `items` 中读取中文稿，接收 `lang: zh` 或未指定语言的条目。`translationKey` 决定文章路径，并关联本地译文。文件名可沿用 `<translationKey>-zh.md` 和 `<translationKey>-en.md`。
 
-本地文章以 YAML 元数据开头，正文紧跟第二条分隔线。更改本地 Markdown 后，生产站需要重新构建和部署。
+**只改本地稿不会覆盖后台发布的普通中文文章。** 发布修订时一并更新后台稿和已有的本地稿，可让线上内容与离线预览保持一致。
+
+| 服务端读取结果 | 采用的中文稿 |
+| --- | --- |
+| 接口成功返回中文稿 | 采用后台已发布的条目，补入后台缺少的本地随站稿。仅[喵星图 3.0 专题](#喵星图-30-专题)会额外比较修订日期 |
+| 接口成功，但没有中文稿 | 只显示本地随站稿，普通下架文章保持隐藏 |
+| 未配置后台或请求失败 | 使用所有未标记为草稿的本地中文稿，包括普通文章和随站稿 |
+
+在 [src/content/posts/](src/content/posts/) 中维护本地稿件。文件以 YAML 元数据开头，正文紧跟第二条分隔线。
 
 ```yaml
 ---
@@ -186,28 +196,29 @@ bundled: false
 ---
 ```
 
-- `tags`、`cover`、`draft`、`bundled` 和 `updatedDate` 可选。`draft: true` 会将本地文章或译文排除在内容集合的公开视图之外。
-- 路由取自 `translationKey`。示例对应 `/posts/my-post/` 和 `/en/posts/my-post/`。同一语言下的键应唯一。
-- 英文译文使用相同的键和 `lang: en`，例如 `my-post-en.md`。只有当前中文源中存在相同键时，译文才会展示。译文可以覆盖标题、摘要、正文、分类、标签和封面，发布日期及更新日期沿用中文源。
-- 缺少译文时，英文页面保留英文导航，文章内容回退中文。分类和标签页按实际显示的分类与标签生成，不存在的分类或标签返回 404。
+- `tags`、`cover`、`draft`、`bundled` 和 `updatedDate` 可选。`draft: true` 仅排除这份本地稿件，不影响后台同键文章。`bundled` 默认为 `false`，只对本地中文稿生效。
+- 示例对应 `/posts/my-post/` 和 `/en/posts/my-post/`。同一语言下的键应唯一。只有选中的中文稿存在时，同键的 `lang: en` 译文才会展示。
+- 译文可覆盖标题、摘要、正文、标签、封面和普通分类。发布日期、更新日期及[计算机科普专栏](#计算机科普与相关阅读)的归属由中文稿决定。缺少译文时，英文页面保留英文导航并显示中文内容。
+- 分类和标签页按实际显示的分类与标签生成，不存在的分类或标签返回 404。
 
 ### 喵星图 3.0 专题
 
-仅 `meowstarmap-3-0` 使用[按日期选稿](src/lib/posts/postViews.ts)。后台已发布同键文章时，比较双方的 `updatedDate`，缺失时取各自的 `pubDate`。只有[中文本地稿](src/content/posts/meowstarmap-3-0-zh.md)严格较新才替换内容，首次发布时间沿用后台。时间相同、后台较新或日期无法比较时采用后台稿。后台下架后，两种语言的文章和工具详情中的专题入口一起隐藏。该文不设置 `bundled`。
+仅 `meowstarmap-3-0` 使用[按日期选稿](src/lib/posts/postViews.ts)。后台已发布同键文章时，比较双方的 `updatedDate`，缺失时取各自的 `pubDate`。只有[中文本地稿](src/content/posts/meowstarmap-3-0-zh.md)严格较新才替换内容，首次发布时间沿用后台。时间相同、后台较新或日期无法比较时采用后台稿。
+
+该专题未设置 `bundled`。后台成功返回的中文列表中缺少该键时，两种语言的文章和工具详情中的专题入口一起隐藏。未配置后台或请求失败时，仍能从本地稿读取专题。
 
 同步修改[英文稿](src/content/posts/meowstarmap-3-0-en.md)时保留相应位置的 `<!-- meow:… -->` 标记。[专题组件](src/components/meow/Article.astro)只为这篇文章的指定标记插入图解。除架构、流程、插槽和权限外，`runtime` 对照三类插件的运行位置，`decoder` 对照两代解码器，`staging` 展示四种文件入库结果，`limits` 展示媒体与网络配额。普通后台 Markdown 可直接接管，无须复制图解。插槽与权限说明在 [meowApi.ts](src/data/meowApi.ts) 中维护。
 
 ### 计算机科普与相关阅读
 
-分类填写为 **计算机科普**。首页和文章列表页在合并后的中文源里有该分类时显示入口。中文专栏使用 `/categories/计算机科普/`，英文专栏使用 `/en/categories/Computer%20Guides/`。缺译时正文回退到中文。
+中文稿的分类为 **计算机科普** 时，首页和文章列表页显示专栏入口。中文路径为 `/categories/计算机科普/`，英文路径为 `/en/categories/Computer%20Guides/`。即使缺少译文或译文填写了其他分类，英文站也统一归入 `Computer Guides`。
 
-暖暖诊所的三篇指南由网站维护。中文 Markdown 设置 `bundled: true`，英文稿沿用相同的 `translationKey`。只有中文源的标记生效，默认为 `false`。站点构建后会把这些指南加入文章列表、站内搜索、相关阅读、RSS 和站点地图。
+暖暖诊所的三篇中文指南设置了 `bundled: true`。构建时收录本地稿件，服务端在读取文章时按上述规则合并。文章列表、站内搜索、相关阅读、RSS 和站点地图共用合并后的文章。
 
-- 后台出现相同 `translationKey` 时，后台中文正文、日期等信息优先，英文译文照常从本地匹配。后台下架后本地随站稿会重新显示。
-- 要把文章完全交给后台，移除中文稿的 `bundled` 标记并重新构建。要在后台故障回退时也隐藏本地稿，把中文稿设为 `draft: true`，同时下架后台对应文章。
+- 后台下架同键指南后，本地随站稿会重新显示。要让下架在接口正常时生效，移除中文稿的 `bundled` 标记并重新部署。若还要在后台故障时隐藏本地稿，可将中文稿设为 `draft: true`。
 - 暖暖诊所详情页通过 `guideSlugs` 引用已公开的文章，标题和链接跟随当前语言。添加或替换指南时同步调整此列表。
 
-文章字数和阅读时间按正文语言计算。英文站展示中文原文时，以中文字符数估算阅读时长，并为正文标记 `lang="zh-CN"`，页面导航和链接仍使用英文。
+文章字数和阅读时间按正文语言计算。英文站展示中文原文时，以中文字符数估算阅读时长，并为正文标记 `lang="zh-CN"`。站点导航使用英文，Markdown 正文里的链接保留原地址。
 
 文章版权声明和评论区之间最多显示三篇相关阅读。以中文原文的分类和标签判断关联，优先同分类，再按共同标签数量和发布日期倒序排列。仅推荐有共同分类或标签的文章，排除自身和重复链接，没有结果时隐藏。链接始终保留读者当前的语言。
 
@@ -230,9 +241,10 @@ bundled: false
 
 点击导航中的搜索入口或按 Ctrl+K（macOS 使用 Cmd+K）。上下方向键选择结果，回车打开，Esc 关闭。
 
-[搜索弹窗](src/components/SearchDialog.astro)首次打开时获取 `/search-index.json`，在同一页面内复用结果。网络请求失败后重新打开会重试。[搜索索引](src/pages/search-index.json.ts)包含中英文文章的标题、摘要、分类、标签、路径和最多 3,000 个字符的正文纯文本，构建索引时会剔除代码块等内容。结果可跨语言显示。
+[搜索弹窗](src/components/SearchDialog.astro)首次打开时获取 `/search-index.json`，在同一页面内复用结果。[搜索索引](src/pages/search-index.json.ts)包含中英文文章的标题、摘要、分类、标签、路径和最多 3,000 个字符的正文纯文本，生成时会剔除代码块等内容。结果可跨语言显示。
 
-该端点的 HTTP 缓存为 `public, max-age=60`，与服务端的内容缓存分别生效。索引生成异常时，服务端记录警告并返回 HTTP 200 和空数组。排查空结果时可先查看服务端日志。
+- 网络错误、非 2xx 响应或 JSON 解析失败后，重新打开弹窗会重试。
+- 索引生成异常时，服务端记录警告并返回 HTTP 200 和空数组。弹窗会复用这个空结果，重新打开不会触发新请求。排查时可查看服务端日志和接口响应。端点的 HTTP 缓存为 `public, max-age=60`，与 SSR 进程的内容缓存分别生效。
 
 </details>
 
@@ -241,14 +253,15 @@ bundled: false
 
 ### 作品集照片
 
-管理后台「个人主页 → 相册管理」提供照片和展示顺序。博客只展示接口返回的有效作品，[照片处理逻辑](src/lib/photos.ts)会按 ID 合并补充资料。
+博客按 `GET /api/site/photos` 返回的顺序展示有效作品。[照片处理逻辑](src/lib/photos.ts)按 ID 合并补充资料。
 
 - 照片数据包含 `id`、`title`、`width`、`height`、`sortOrder` 和 `sizes`。每个尺寸包含回退地址 `src`、宽度 `pixelWidth` 和按顺序提供的 `sources` 数组。数组中的每项包含 MIME 类型 `type` 和图片地址 `url`，详见 [PhotoSource](src/lib/photoTypes.ts)。
 - 缺少有效 ID 或 `sizes['2k'].src` 的记录会被跳过。同一 ID 只保留首条有效记录。若缺少可用的 `4k` 版本，则使用 `2k`。
 - 首页预览前 8 张照片。预览和摄影阶段均使用 2K 图，摄影阶段只显示与 [journey.ts](src/data/journey.ts) 中 ID 匹配的照片，找不到图片时仍展示阶段说明。
-- 首页缩略图链接到 `/gallery/#photo=<编码后的照片 ID>`，英文版以 `/en/gallery/` 开头。[原生弹窗](src/components/PhotoDialog.astro)先展示可关闭的预览，React 就绪后接管同一个弹窗。直达照片的 2K 预览失效时仍会尝试 4K 图。普通缩略图加载失败时更新作品总数及分类计数。
-- [灯箱](src/components/portfolio/PhotoViewer.tsx)在新照片解码前保留上一张画面，高清图成功后淡入，失败时保留预览。左右滑动或方向键在当前分类内循环，翻页更新当前地址，工具栏位置保持不变。按 Esc 关闭时优先缩回当前照片，目标在屏幕外时原地淡出，键盘焦点回到原来的入口。
-- 没有可用照片时，首页省略作品预览并保留摄影之路。独立图库优先链接到最新的「摄影」分类文章，缺少这类文章时链接到首页摄影之路。部署不会导入参考站的本地照片。
+- 首页缩略图链接到 `/gallery/#photo=<编码后的照片 ID>`，英文版以 `/en/gallery/` 开头。首页移除加载失败的缩略图，全部失效时隐藏预览区。独立图库会按可用照片重新计算总数和各分类数量。
+- 直达单张照片时，[原生弹窗](src/components/PhotoDialog.astro)先展示可关闭的预览，React 就绪后接管同一个弹窗。即使 2K 预览失效，仍会尝试加载 4K 图。
+- [灯箱](src/components/portfolio/PhotoViewer.tsx)在新照片解码前保留上一张画面，高清图成功后淡入，失败时保留预览。左右滑动或方向键在当前分类内循环，翻页更新当前地址。按 Esc 关闭后，焦点回到打开灯箱的按钮。通过链接直达或原按钮已移除时，焦点回到图库标题。
+- 没有可用照片时，首页保留摄影之路。独立图库优先链接到最新的「摄影」分类文章，缺少这类文章时链接到首页摄影之路。
 
 ### 补充分类与拍摄参数
 
@@ -277,13 +290,13 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 ### 新增开源工具
 
-在 [src/data/tools.ts](src/data/tools.ts) 中扩展 `Tool.slug` 和 `TOOLS`，填写名称、仓库、平台、封面和 `changes`。补齐两种语言的 `content` 及 [ui.ts](src/i18n/ui.ts) 的 `about.projects`。设置 `website` 后工具卡片会展示官网入口。用 `updatedAt`（YYYY-MM-DD）标明工具页面最近的实际修改日期。
+在 [tools.ts](src/data/tools.ts) 中扩展 `Tool.slug` 和 `TOOLS`，填写中英文名称、仓库地址、封面、开发语言、许可证、运行平台、关键词、更新日志 `changes` 和双语 `content`。在 [ui.ts](src/i18n/ui.ts) 中补齐两种语言的 `about.projects`。可选字段 `website` 在工具卡片上增加官网入口，`updatedAt`（YYYY-MM-DD）记录工具资料的实际修改日期，供站点地图生成 `lastmod`。
 
 重新构建后，主页、工具列表、详情页、侧栏、关于页、站点地图与 `/llms.txt` 使用这些数据。工具详情页输出 `SoftwareApplication` 结构化数据。
 
 ### 维护更新日志
 
-在 [toolChanges.ts](src/data/toolChanges.ts) 中为每个项目维护一份双语记录。先检查 GitHub Releases 及附件，再核对仓库 CHANGELOG 和源码版本。记录包含不带 v 的版本号 `version`、状态 `status`、原始记录链接 `url` 和 `summary.zh`、`summary.en`。网站在构建时打包这些资料，访问页面时不请求 GitHub。
+[toolChanges.ts](src/data/toolChanges.ts) 为每个工具保存双语记录。每条记录包含不带 v 的版本号 `version`、状态 `status`、来源链接 `url` 和 `summary.zh`、`summary.en`。发行页和附件用于确认可下载版本，仓库日志和源码用于确认开发进展。网站在构建时打包这些资料，访问页面时不会向 GitHub 查询最新版本。
 
 | 状态 | 收录规则 |
 | --- | --- |
@@ -292,21 +305,17 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | `beta` | 预发布版本，填写日期并链接到对应预发布记录 |
 | `history` | 仓库日志中的历史版本，填写日志日期，无正式下载入口 |
 
-有日期的记录按日期倒序排列。新版本发布后将原开发记录改为相应发布状态，填写日期、发行页和双语摘要，更新快速开始里的安装文件名与文档版本。工具卡、侧栏、详情和结构化数据使用第一条正式版，缺少正式版时显示首条记录及其状态。只有正式版会生成下载链接。更新日志可从工具卡直达 `/tools/<slug>/#changelog`，首条默认展开。
+更新日志按数组顺序显示，首条默认展开。开发记录在前，带日期的记录按日期倒序排列。工具卡可直达 `/tools/<slug>/#changelog` 和对应的英文页面。
+
+工具卡、侧栏、详情页和结构化数据采用列表中第一条 `stable` 记录，没有正式版时采用首条记录。普通工具详情页仅在有正式版时显示下载按钮，否则链接到快速开始。喵星图专用首屏直接链接到所选记录的 `url`。结构化数据始终写入版本号，仅正式版包含 `downloadUrl`。
+
+发版时同步核对快速开始中的包名、安装说明和双语摘要。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
 
 ### 维护喵星图图文导览
 
-[工具资料](src/data/meow.ts)提供双语卡片和操作说明。[插件目录](src/data/meowPlugins.ts)区分市场版、作者独立签名包与源码参考插件。各插件有自己的版本和兼容要求。更新时核对[公开发行页](https://github.com/QianQianLuLu1/MeowStarMap/releases)、[官网](https://meow.qianqianlulu.cn)与[插件市场](https://plugin.qianqianlulu.cn/)。3.0.0 的正式下载与 3.0.1 源码变化分列，后续主分支变化记入开发记录的 `progress` 并附日期和对应提交范围。
+[工具资料](src/data/meow.ts)维护双语卡片、操作说明和截图名称。客户端的正式发行与源码进展分列，开发记录中的 `progress` 可补充主分支变更日期、提交范围和双语摘要。安装包和兼容性可对照[公开发行页](https://github.com/QianQianLuLu1/MeowStarMap/releases)、[官网](https://meow.qianqianlulu.cn)与[插件市场](https://plugin.qianqianlulu.cn/)核实。
 
-独立版中的 37 个条目按读者任务分布在两页。同一项能力可以从两页进入，选装插件的数量按唯一 ID 统计。
-
-| 核对范围 | 对应内容 |
-| --- | --- |
-| 图库与客户端 10 项 | 工具页的浏览、筛选、原片、导入、文件、回收、外观、通用设置、迁移与更新 |
-| 插件体系 22 项 | 工具页展示 13 款选装插件，另有自定义更新源归在客户端更新。专题覆盖微内核、启停健康、两代解码器、界面、后台、媒体、联网与监听 9 项 |
-| 权限与配额 5 项 | 专题的插槽、权限和安装、媒体、网络三组限制，工具页的容量对比图 |
-
-截至 2026 年 12 月 30 日，14 款选装工具包含 12 款市场插件、独立影像编辑器和需自行构建的 NikkiSync。市场中的旧解码器条目不重复计数。[影像编辑器 1.4.0 源码](https://github.com/QianQianLuLu1/MeowStarMap/tree/7dc5b7357fb0e6bc9ce96703cc6e2800b81abee9/meow-star-map/plugins/meow-editor)于 12 月 29 日进入开发分支，独立包需要支持 200 MB 安装包的宿主。
+[插件目录](src/data/meowPlugins.ts)中的 `pluginGroups` 按使用场景分为 5 组。按唯一 ID 统计，共 14 款选装工具，包含 12 款市场插件（含自定义更新源）、独立影像编辑器和需自行构建的 NikkiSync。同一插件的市场版和作者签名包只计一次。增删插件时同步核对双语技术专题、交互示例和页面验收中的插件清单。
 
 更新界面图时在 `screens` 登记双语名称，保存同名 WebP 和 `-720.webp` 预览。客户端截图为 1440 × 900，安装和卸载向导为 980 × 680。示例照片另有 160 和 320 像素的缩略图。执行 `npm run build` 后可用 `node --test --test-name-pattern="喵星图|技术说明|截图" scripts/browser/motion.test.mjs` 检查双语交互、窄屏、键盘和无脚本浏览。后台选稿与下架场景由 `npm run test:integration` 覆盖。
 
@@ -319,7 +328,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 ### 友情链接申请
 
-`/links/` 和 `/en/links/` 展示本站名称、地址、简介、头像及申请表。侧栏和页脚均有入口。申请人需先在自己的网站上添加指向本站的链接，审核由管理后台处理。
+`/links/` 和 `/en/links/` 展示本站名称、地址、简介、头像及申请表。侧栏和页脚均有入口。页面提示申请人先在自己的网站上添加本站链接。前端校验表单字段，申请由管理后台审核。
 
 - [表单](src/components/FriendLinkApplication.astro)要求提供站点名称（最多 80 个字符）和 HTTP 或 HTTPS 地址（最多 500 个字符）。可选的简介最多 300 个字符，头像地址最多 500 个字符，支持 HTTP、HTTPS 或以单个 `/` 开头的站内路径。表单还包含隐藏的蜜罐字段。
 - 提交返回 HTTP 201 后清空表单并提示等待审核。其他响应优先展示后台提供的 `error.message`，缺失或网络错误时显示通用失败提示。
@@ -347,7 +356,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 | 入口 | 优先展示 | 没有可用内容时 |
 | --- | --- | --- |
-| 摄影 | 用第一张作品作封面，链接到作品集 | 使用随主题切换的背景照片，链接到最新摄影文章。没有摄影文章时定位到首页的摄影之路（`#journey`） |
+| 摄影 | 首张作品作封面，链接到作品集。浏览器加载首图失败时改用主题背景，链接不变 | 服务端未取得有效作品时，使用主题背景，链接到最新摄影文章。没有摄影文章时定位到首页摄影之路（`#journey`） |
 | 文章 | 推荐最新的计算机科普文章，显示分类和阅读时长 | 改用最新文章。没有文章时链接到文章列表 |
 | 开源工具 | 从 `TOOLS` 读取各工具的名称和封面 | 始终链接到工具列表 |
 
@@ -381,7 +390,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 [语言配置](src/i18n/ui.ts)集中维护 `LANGS`、`DEFAULT_LANG`、`HTML_LANG`、`OG_LOCALE`、`LANG_META` 与界面字典。[localizePath](src/i18n/utils.ts) 为非默认语言添加路径前缀。
 
-增加一种语言时，可按以下顺序检查接入点。
+新增语言涉及以下接入点。
 
 1. 补齐语言名称、翻译字典、[日期和阅读时长规则](src/lib/format.ts)及各个 `Record<Lang, ...>` 数据表。文章 schema 中的语言枚举跟随 `LANGS`。
 2. 检查仍显式使用中英文的组件和默认文案，包括首屏的文案类型、独立的 `404.astro` 及布局中的站点说明。若增加从右向左书写的语言，还需适配 `dir` 和页面布局。
@@ -391,7 +400,8 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 - [路由解析](src/lib/routes.ts)处理语言前缀、文章、工具、分类和标签。常规页面 URL 使用尾斜杠，缺失时返回 301。中间件对静态资源与端点跳过该规则，HTML 响应使用 `Cache-Control: public, max-age=0, must-revalidate`。
 - 正常页面按站点地址和语言路径生成 canonical。具有对应语言页面时输出 `hreflang`，其中 `x-default` 指向默认语言。分类和标签页不输出语言对应链接，切换语言会转到文章列表。未知路径和缺失的内容返回 HTTP 404，带 `noindex`，省略 canonical 和 `hreflang`。
-- [基础布局](src/layouts/BaseLayout.astro)生成 Open Graph、Twitter Card、`WebSite` 和 `Person` 数据。`WebSite` 的简介与页面语言一致。分享封面优先使用页面指定的图片，其次取首张照片的 4K 图或可用的 2K 图，无照片时使用 `/projects/nikki-cover.webp`。各路由按内容补充 `ProfilePage`、`CollectionPage`、`BlogPosting`、`SoftwareApplication`、`ImageGallery`、`AboutPage` 和 `BreadcrumbList`。
+- [基础布局](src/layouts/BaseLayout.astro)生成 Open Graph、Twitter Card、`WebSite` 和 `Person` 数据。`WebSite` 的简介与页面语言一致。各路由按内容补充 `ProfilePage`、`CollectionPage`、`BlogPosting`、`SoftwareApplication`、`ImageGallery`、`AboutPage` 和 `BreadcrumbList`。
+- 分享封面优先使用页面指定的图片。文章没有封面时，先查找 `guideSlugs` 包含该文章的工具，使用其封面。仍无图片时，使用首张作品的 4K 图或可用的 2K 图。没有作品时使用 `/projects/nikki-cover.webp`。
 - `/robots.txt` 指向 `/sitemap-index.xml`，由后者引用 `/sitemap-0.xml`。[站点地图](src/lib/sitemap.ts)覆盖所有语言的页面、文章、工具、标签和分类，文章取更新日期或发布日期，分类与标签取组内最新日期。
 - `/rss.xml` 和 `/en/rss.xml` 输出对应语言的文章摘要、日期、链接、分类与标签，末尾追加友链条目。[订阅源](src/lib/feed.ts)与网页共用内容缓存。[llms.txt](src/pages/llms.txt.ts) 列出双语站点简介、主要页面、工具、文章与社交链接。修改站点定位时，同步检查首页与文章侧栏的简介、友链页站点描述、RSS 摘要和中英文结构化数据。
 
@@ -415,7 +425,7 @@ flowchart TD
     Restart --> Verify["核对新页面与静态资源"]
 ```
 
-**上传完成后仍需重启 Node 服务。** 工作流检查 HTTP 状态时，旧进程可能还在响应。服务器上的进程管理器负责启动和重启。若依赖有变动，先安装生产依赖。
+**工作流不会重启 Node 服务。** 上传后即使在线检查通过，也可能是旧进程在响应。更新 SSR 构建或运行时配置后，由服务器上的进程管理器重启服务。生产依赖发生变化时，重启前在部署目录安装依赖。
 
 <details>
 <summary>部署密钥、FTPS 上传、回读校验与在线检查</summary>
@@ -428,7 +438,7 @@ flowchart TD
 
 1. 工作流运行 `npm ci` 和 `npm run build`。两项后台地址在工作流中均指向生产 API。浏览器使用构建时的 `PUBLIC_ADMIN_API_BASE`，服务端运行时的 `ADMIN_API_BASE` 由部署环境提供。
 2. 检查构建入口和静态资源，将 `dist/` 的内容、`package.json`、`package-lock.json` 组装到 `deploy-ssr/`，把 [deploy/ssr.env](deploy/ssr.env) 复制为 `.env`。对服务端的 `.js`、`.mjs` 逐个执行 `node --check`。
-3. 若缺少任一必需密钥，工作流发出警告并在摘要中标记跳过部署，构建结果仍可查看。
+3. 缺少任一必需密钥时，工作流仍完成构建和语法检查，在摘要中列出缺项，跳过上传、回读和线上检查。可在 Actions 日志中查看结果，工作流不发布可下载的构建包。
 4. 配置齐全时，`lftp` 通过显式 TLS 执行 `mirror -R --verbose`。需传输的文件整份上传，不启用断点续传或远端删除。随后单独上传 `.env` 和两份 npm 清单。当前工作流关闭了服务器证书校验，连接加密但无法验证服务器身份。
 5. 回读 `server/`，逐字节比对本次构建的服务端文件和三份配置文件，并再次检查回读脚本的语法。上传及回读连接各最多尝试 5 轮。静态资源不在逐文件回读范围内。
 6. 工作流检查 `/`、`/en/`、`/links/`、`/gallery/`、`/sitemap-index.xml`、`/rss.xml`、`/llms.txt`、`/robots.txt` 是否返回 HTTP 200。此时旧进程仍可能在提供服务，重启后还需确认新版本已加载。
@@ -496,8 +506,8 @@ location / {
 ### 上线核对与域名变更
 
 - 重启后核对首页和英文页的实际内容，检查 `/about` 是否 301 跳转到 `/about/`、`/missing/` 是否返回 404，以及 `/sitemap-0.xml` 和静态资源是否可用。
-- 站点更换域名时，同步检查 `astro.config.mjs` 的 `site`、`src/data/site.ts` 的 `SITE.url`、基础布局的默认地址、部署工作流的在线检查地址、反向代理及验收脚本。更新搜索平台中提交的站点地图。
-- 后台更换域名时，同步更新工作流的公开地址和服务端运行环境，重新构建、部署并验证浏览器能请求公开接口。
+- 站点更换域名时，检查 `astro.config.mjs` 的 `site`、`src/data/site.ts` 的 `SITE.url`、基础布局等处的备用地址、部署工作流的在线检查地址和反向代理。同步更新 README 中的绝对地址、集成与验收测试中的预期地址以及搜索平台提交的站点地图。
+- 后台更换域名时，检查部署工作流与 [deploy/ssr.env](deploy/ssr.env) 的 `ADMIN_API_BASE`、`PUBLIC_ADMIN_API_BASE`，以及进程管理器注入的变量。重新构建、部署和重启后，分别验证服务端数据读取与浏览器公开接口。
 
 </details>
 

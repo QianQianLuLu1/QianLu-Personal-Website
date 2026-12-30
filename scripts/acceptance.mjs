@@ -383,6 +383,23 @@ try {
       } else {
         assert.doesNotMatch(detail.text, /data-screenshot=|data-source-progress|data-plugin=/)
       }
+      if (slug === 'flashgaze') {
+        const articlePath = prefix + '/posts/flashgaze-scoring-cli/'
+        const article = await fetchPage(server.baseUrl, articlePath)
+        assert.equal(article.status, 200, articlePath)
+        assert.ok(
+          article.text.includes('<pre><code class="language-bash">'),
+          'Markdown 代码块应保留 <pre><code class="language-..."> 输出，无 JS 仍可读'
+        )
+        for (const [url, html] of [[path, detail.text], [articlePath, article.text]]) {
+          const blocks = [...html.matchAll(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/g)]
+            .map(([, code]) => decodeHtml(code.replace(/<[^>]+>/g, '')).trim())
+          assert.ok(blocks.includes('flashgaze score ./photos --no-vlm --json --output report.json'),
+            url + ' 的 FlashGaze 报告示例应显式指定 --json')
+          assert.doesNotMatch(blocks.join('\n'), /flashgaze score \.\/photos --no-vlm --output report\.json/,
+            url + ' 仍包含缺少 --json 的旧示例')
+        }
+      }
       if (slug === 'nikki-doctor') {
         assert.ok(detail.text.includes('infinity-nikki-doctor-0.6.1.zip'))
         assert.ok(!detail.text.includes('infinity-nikki-doctor-0.7.0.zip'))
@@ -444,11 +461,6 @@ try {
   assert.ok(
     articleHtml.includes('window.requestAnimationFrame') && articleHtml.includes('{ passive: true }'),
     '文章目录滚动高亮应使用 passive 滚动监听与 rAF 节流'
-  )
-  const codeArticle = decodeHtml((await fetchPage(server.baseUrl, '/posts/flashgaze-scoring-cli/')).text)
-  assert.ok(
-    codeArticle.includes('<pre><code class="language-bash">'),
-    'Markdown 代码块应保留 <pre><code class="language-..."> 输出，无 JS 仍可读'
   )
   const proseBlockquote = cardCss.match(/\.prose blockquote\s*\{[\s\S]*?\}/)
   const proseH2Before = cardCss.match(/\.prose h2::before,\s*\.prose h3::before\s*\{[\s\S]*?\}/)

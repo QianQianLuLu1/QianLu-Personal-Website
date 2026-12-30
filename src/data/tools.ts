@@ -48,6 +48,9 @@ export interface Tool {
   content: Record<Lang, ToolContent>;
 }
 
+const flashGazeInstall = 'git clone https://github.com/QianQianLuLu1/FlashGaze.git\ncd FlashGaze\npython -m pip install -e .';
+const flashGazeScore = 'flashgaze score ./photos --no-vlm --json --output report.json';
+
 export const TOOLS: readonly Tool[] = [
   meowTool,
   {
@@ -59,67 +62,65 @@ export const TOOLS: readonly Tool[] = [
     language: 'Python',
     license: 'MIT',
     changes: flashChanges,
-    updatedAt: '2026-12-27',
+    updatedAt: '2026-12-30',
     platforms: 'Windows / macOS / Linux · Python 3.10+',
     keywords: ['图像评分', 'AI 选片', 'CLI', '计算机视觉', '视觉大模型', 'MCP'],
     content: {
       zh: {
-        tagline: 'AI 辅助的本地图像评分 CLI — CV 客观指标打底，视觉大模型按需补偿',
+        tagline: '用命令行给照片打分，先看清晰度和曝光，再按需启用视觉模型。',
         summary:
-          '瞬选灵眸（FlashGaze）把「从几百张照片里挑出最好的几十张」自动化：CV 引擎在本机客观测量清晰度与曝光度，可选的视觉大模型层判断模糊或偏暗是艺术手法还是技术失误，最终输出一份排好序、带理由的结构化报告。',
+          '瞬选灵眸（FlashGaze）在本机按清晰度和曝光给照片排序。挑选连拍时，可以先放大检查高分照片，再单独看看逆光、剪影和刻意虚化的画面。',
         description:
-          '瞬选灵眸（FlashGaze）是一款 AI 辅助的本地图像评分 CLI：以计算机视觉客观指标打底，视觉大模型按需补偿，输出可解释的结构化报告，支持离线零成本模式、Gradio 图形界面与 MCP Server。',
+          '用 FlashGaze 命令行工具在本机筛选照片、保存 JSON 评分报告，了解视觉模型、Gradio 界面和 MCP 服务的使用方式。',
         overview: [
-          '从几百张照片里挑出最好的几十张，费时又主观。FlashGaze（瞬选灵眸）把这件事自动化：CV 引擎在本机客观测量清晰度与曝光度，可选的视觉大模型层判断模糊或偏暗究竟是艺术手法（背景虚化、逆光剪影、暗调氛围）还是技术失误，最终输出一份排好序、带理由的结构化报告，可以直接接入任何工作流。',
-          '它以命令行为主形态：stdout 输出干净 JSON、stderr 输出日志、标准返回码，天生适合被 AI Agent 经 subprocess 稳定调用；同时也提供基于 Gradio 的浏览器图形界面与内置 MCP Server——摄影师、开发者和 AI 助手，都能找到顺手的使用方式。',
-          '加上 --no-vlm 即完全离线运行：无需 API Key、不发送任何数据，同一张图片连续跑 10 次分数完全一致（10/10 可复现已验证）。'
+          '把照片目录交给 FlashGaze，就能得到按分数排列的清单。默认评分中，清晰度和曝光各占一半。检查连拍时，可以从高分照片开始，再比较焦点和表情。',
+          '逆光剪影的暗部占比大，曝光分可能偏低。可选的视觉语言模型（VLM）会结合画面判断这种效果是否符合拍摄意图。启用后，配置的模型服务会收到参与评分的照片、本地评分指标和 API 凭据。',
+          '快速开始中的命令使用 --no-vlm，只在本机评分。把 ./photos 换成自己的照片目录，报告会保存在该目录下。'
         ],
         features: [
           {
-            title: '混合评分引擎',
-            description:
-              'CV 客观分（拉普拉斯方差 + 直方图曝光）打底并主导分数，VLM 场景补偿封顶 ±10 分——审美有话语权，但不翻盘。'
+            title: '本地评分与模型调整',
+            description: '用拉普拉斯方差估算清晰度，用亮度直方图评估曝光。启用视觉模型后，默认最多加减 10 分。'
           },
           {
-            title: '评分可解释',
-            description: '每次 VLM 补偿附带 ≤20 字中文理由与提供商标识，写进 JSON / CSV 输出，每 1 分都追溯得到。'
+            title: '查看评分依据',
+            description: 'JSON 和 CSV 报告用 vlm_provider 标记模型提供商。vlm_reason 最多包含 20 个字符，模型未提供理由时为空。'
           },
           {
-            title: '场景化评分',
-            description: '--scene 在 auto / portrait / landscape / still_life 四类场景间切换差异化提示词，让补偿贴合题材。'
+            title: '按题材选择提示词',
+            description: '--scene 可选 auto、portrait、landscape 或 still_life。它只调整视觉模型的提示词，使用 --no-vlm 时不影响评分。'
           },
           {
-            title: '多 VLM 服务商',
-            description:
-              '默认通义千问 Qwen-VL，零新增依赖；GPT-4o、Claude 3、Ollama 经 LiteLLM 统一接入，无厂商专属适配代码。'
+            title: '选择模型服务',
+            description: '通义千问、OpenAI、Anthropic 和 Ollama 默认使用内置 HTTP 客户端。Python 调用方可安装 vlm-multi 扩展并选用 LiteLLM。'
           },
           {
-            title: 'Agent 友好',
-            description: 'stdout 纯 JSON、stderr 日志、标准返回码，subprocess 拿到输出即可 json.loads，批处理稳定不惊扰调用方。'
+            title: '用脚本读取报告',
+            description: 'score --json 将报告写到 stdout，日志和进度写到 stderr。使用 --output 保存 JSON 时也要启用 --json。脚本应检查退出码，再解析非空输出。'
           },
           {
-            title: '零成本离线',
-            description: '--no-vlm 模式完全不联网、无需 API Key，适合批量初筛与隐私敏感场景。'
+            title: '关闭模型请求',
+            description: '加上 --no-vlm 后，无需模型 API 密钥，也不会产生模型调用费用。'
           },
           {
-            title: '优雅降级',
-            description: '坏图返回 score=0 并附 error 字段，VLM 失败自动回退纯 CV，任何单点故障都不中断批处理。'
+            title: '排查异常分数',
+            description: '无法读取的照片得分为 0，可在 error 字段查看原因。视觉模型请求失败时通常保留本地评分。'
           },
           {
-            title: '内置 MCP Server',
-            description: '安装 [mcp] extra 后，AI 工具加一段配置即可直接调用评分、筛选、导出与工作空间清理。'
+            title: '浏览器与 AI 助手',
+            description: '安装 gui 扩展可在 Gradio 界面预览和筛选照片。安装 mcp 扩展并配置 MCP 服务后，AI 助手也能调用评分和导出功能。'
           }
         ],
         quickStart: [
           {
             label: '克隆仓库并本地安装（要求 Python 3.10+）',
             language: 'bash',
-            code: 'git clone https://github.com/QianQianLuLu1/FlashGaze.git\ncd FlashGaze\npip install -e .'
+            code: flashGazeInstall
           },
           {
-            label: '离线零成本模式给目录打分',
+            label: '本机评分并将 report.json 保存到照片目录',
             language: 'bash',
-            code: 'flashgaze score ./photos --no-vlm --output report.json'
+            code: flashGazeScore
           }
         ],
         links: [
@@ -128,68 +129,60 @@ export const TOOLS: readonly Tool[] = [
         ]
       },
       en: {
-        tagline: 'AI-assisted local image scoring CLI — CV metrics at the core, vision-LLM compensation on demand',
+        tagline: 'Score photos from the command line using local measurements and an optional vision model.',
         summary:
-          'FlashGaze automates picking the best dozens out of hundreds of photos: a CV engine measures sharpness and exposure locally, an optional vision-LLM layer decides whether blur or darkness is artistic intent or a mistake, and the result is a ranked, explainable structured report.',
+          'FlashGaze ranks photos locally by sharpness and exposure. Zoom in on the highest scores from a burst, then take a second look at backlit portraits, silhouettes and intentional blur.',
         description:
-          'FlashGaze is an AI-assisted local image scoring CLI: objective computer-vision metrics at the core, optional vision-LLM compensation, explainable structured reports, a zero-cost offline mode, a Gradio web UI and a built-in MCP server.',
+          'Use the FlashGaze CLI to score photos locally and save a JSON report. Learn how to use an optional vision model, the Gradio interface and the MCP server.',
         overview: [
-          "Picking the best dozens of photos out of hundreds is slow and subjective. FlashGaze automates it: a CV engine objectively measures sharpness and exposure on your machine, while an optional vision-LLM layer judges whether blur or darkness is an artistic choice (bokeh, backlit silhouette, moody tone) or a technical mistake — then outputs a ranked, reasoned, structured report ready for any workflow.",
-          'It is command-line first: clean JSON on stdout, logs on stderr, standard exit codes — made to be called reliably by AI agents via subprocess. It also ships a Gradio browser UI and a built-in MCP server, so photographers, developers and AI assistants each get a comfortable way in.',
-          'With --no-vlm it runs fully offline: no API key, no data sent anywhere, and the same image scores identically across 10 consecutive runs (reproducibility verified 10/10).'
+          'Point FlashGaze at a folder to rank the photos. Sharpness and exposure carry equal weight by default. Start with the highest scores in a burst and compare focus and expressions.',
+          'A silhouette may score poorly on exposure because so much of the frame is dark. An optional vision-language model (VLM) can judge whether that effect looks intentional. The configured service receives your API credentials, the photos it scores and their local metrics.',
+          'The quick start uses --no-vlm to score photos locally. Replace ./photos with your photo folder. FlashGaze saves the report in that folder.'
         ],
         features: [
           {
-            title: 'Hybrid scoring engine',
-            description:
-              'CV objective scores (Laplacian variance + histogram exposure) lead; VLM scene compensation is capped at ±10 points — taste has a voice, but cannot overturn the verdict.'
+            title: 'Local scores and model adjustments',
+            description: 'FlashGaze estimates sharpness from Laplacian variance and exposure from a brightness histogram. By default, a vision model can raise or lower the score by up to 10 points.'
           },
           {
-            title: 'Explainable scores',
-            description:
-              'Every VLM compensation carries a ≤20-character reason and a provider tag in the JSON / CSV output, so every point can be traced.'
+            title: 'Read the model feedback',
+            description: 'JSON and CSV reports identify the provider in vlm_provider. The optional vlm_reason holds up to 20 characters and stays empty when no reason is available.'
           },
           {
-            title: 'Scene-aware scoring',
-            description:
-              '--scene switches prompts across auto / portrait / landscape / still_life so compensation fits the subject.'
+            title: 'Choose a scene',
+            description: 'Set --scene to auto, portrait, landscape or still_life to tailor the vision model prompt. This setting has no effect when you use --no-vlm.'
           },
           {
-            title: 'Multiple VLM providers',
-            description:
-              'Qwen-VL by default with zero extra dependencies; GPT-4o, Claude 3 and Ollama plug in through LiteLLM with no vendor-specific adapter code.'
+            title: 'Choose a model provider',
+            description: 'Qwen, OpenAI, Anthropic and Ollama use the built-in HTTP client by default. Python users can install the vlm-multi extra and opt into LiteLLM.'
           },
           {
-            title: 'Agent friendly',
-            description:
-              'Pure JSON on stdout, logs on stderr, standard exit codes — call it via subprocess and json.loads the output; batch runs stay predictable.'
+            title: 'Read reports in a script',
+            description: 'With score --json, the report goes to stdout. Logs and progress go to stderr. Saving JSON with --output also requires --json. Check the exit code before parsing any nonempty output.'
           },
           {
-            title: 'Zero-cost offline',
-            description:
-              '--no-vlm needs no network and no API key — ideal for quick culling and privacy-sensitive shoots.'
+            title: 'Skip model requests',
+            description: 'Use --no-vlm to run without a model API key or model usage charges.'
           },
           {
-            title: 'Graceful degradation',
-            description:
-              'Broken images return score=0 with an error field; VLM failures fall back to pure CV; no single failure stops a batch.'
+            title: 'Investigate unexpected scores',
+            description: 'Unreadable images score zero. Check the error field for details. If a vision model request fails, FlashGaze usually keeps the local score.'
           },
           {
-            title: 'Built-in MCP server',
-            description:
-              'Install the [mcp] extra and AI tools can call scoring, filtering, exporting and workspace cleanup after a short config.'
+            title: 'Browser and assistant access',
+            description: 'Install the gui extra to preview and filter photos in Gradio. The mcp extra lets you set up an MCP server so an AI assistant can score and export photos.'
           }
         ],
         quickStart: [
           {
             label: 'Clone and install locally (Python 3.10+)',
             language: 'bash',
-            code: 'git clone https://github.com/QianQianLuLu1/FlashGaze.git\ncd FlashGaze\npip install -e .'
+            code: flashGazeInstall
           },
           {
-            label: 'Score a directory offline with zero cost',
+            label: 'Score photos locally and save report.json in the photo folder',
             language: 'bash',
-            code: 'flashgaze score ./photos --no-vlm --output report.json'
+            code: flashGazeScore
           }
         ],
         links: [
