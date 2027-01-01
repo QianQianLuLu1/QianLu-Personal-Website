@@ -50,7 +50,7 @@
 
 ## 常用命令
 
-在含 [package.json](package.json) 的博客根目录使用 **Node.js ≥ 22.23.4** 和 **npm ≥ 9.6.5**。首次运行或锁文件变化时，用 `npm ci` 安装依赖。
+在含 [package.json](package.json) 的博客根目录使用 **Node.js ≥ 22.23.4**。Astro 7 还要求 **npm ≥ 9.6.5**。首次运行或锁文件变化时，用 `npm ci` 安装依赖。
 
 ```sh
 npm ci
@@ -149,7 +149,7 @@ flowchart TD
 
 [环境变量读取逻辑](src/lib/runtimeEnv.ts) 优先采用进程中已有的值，包括空字符串，再尝试读取 `import.meta.env`。
 
-[页面入口](src/pages/%5B...slug%5D.astro) 并行请求四类数据。[内容层](src/lib/content.ts) 在缓存有效期内复用同一类请求，过期后由下一次访问刷新。后台 GET 请求默认超时 5 秒，失败时得到的回退内容也可能保留至缓存到期。
+[页面入口](src/pages/%5B...slug%5D.astro)（实际文件名为 `src/pages/[...slug].astro`）并行请求四类数据。[内容层](src/lib/content.ts) 在缓存有效期内复用同一类请求，过期后由下一次访问刷新。后台 GET 请求默认超时 5 秒，失败时得到的回退内容也可能保留至缓存到期。
 
 | 后台接口 | 响应与异常处理 |
 | --- | --- |
