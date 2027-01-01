@@ -5,14 +5,10 @@ interface Props { steps: readonly ToolSnippet[] }
 const { steps } = Astro.props;
 ---
 
-<ol class="divide-line divide-y">
+<ol class="tool-step-list">
   {steps.map(({ label, language, code }, index) => (
-    <li class="flex items-baseline gap-3 py-4 sm:gap-5">
-      {steps.length > 1 && (
-        <span aria-hidden="true" class="text-accent font-mono text-sm font-semibold">
-          {String(index + 1).padStart(2, '0')}
-        </span>
-      )}
+    <li class="tool-step-item">
+      <span class="tool-step-marker" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
       <div class="min-w-0 flex-1">
         <h3 class="font-semibold">{label}</h3>
         {language === 'text' ? (
@@ -27,3 +23,36 @@ const { steps } = Astro.props;
     </li>
   ))}
 </ol>
+
+<style>
+  .tool-step-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .tool-step-item { position: relative; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .85rem; padding: 0 0 1.2rem; }
+  .tool-step-item:last-child { padding-bottom: 0; }
+  .tool-step-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 2.25rem;
+    bottom: .25rem;
+    left: 1.05rem;
+    width: 1px;
+    background: color-mix(in srgb, var(--accent) 30%, var(--line));
+  }
+  .tool-step-marker {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    border-radius: 999px;
+    color: var(--accent);
+    background: var(--surface);
+    font: 650 .75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .tool-step-item > div { min-width: 0; padding-top: .28rem; }
+  .tool-step-item pre { margin: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .tool-step-item:not(:last-child)::before { transition: none; }
+  }
+</style>

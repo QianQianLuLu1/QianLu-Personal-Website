@@ -196,7 +196,7 @@ const linkClass = [
       panel.inert = !open;
       summary.setAttribute('aria-expanded', String(open));
       movePanel(panel, open, {
-        from: 'translateY(calc(-7px * var(--motion-distance))) scale(.99)',
+        from: 'translateY(calc(-1 * var(--motion-panel))) scale(.99)',
         done: () => { menu.open = open; }
       });
     };

@@ -1,5 +1,5 @@
 ---
-import { ArrowRight, ArrowUpRight, CodeXml, Images, ScanSearch, Activity } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Code2, CodeXml, Images, Monitor, ScanSearch, ShieldCheck, Activity } from 'lucide-react';
 import { TOOLS } from '../data/tools';
 import { SITE } from '../data/site';
 import { SOCIAL_LINKS } from '../data/social';
@@ -9,23 +9,44 @@ import { localizePath } from '../i18n/utils';
 import { Skeleton } from './portfolio/ui/skeleton';
 import SocialIcon from './SocialIcon.astro';
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props {
+  lang: Lang;
+  articleCount?: number;
+  photoCount?: number;
+}
+const { lang, articleCount = 0, photoCount = 0 } = Astro.props;
 const t = ui[lang];
 const github = SOCIAL_LINKS.find(link => link.id === 'github')!;
 const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-doctor': Activity };
+const metrics = [
+  { value: TOOLS.length, label: t.home.metrics.tools, icon: Code2 },
+  { value: articleCount, label: t.home.metrics.posts, icon: Activity },
+  { value: photoCount, label: t.home.metrics.photos, icon: Images }
+];
 ---
 
 <section id="tools" aria-labelledby="projects-title" class="scroll-mt-19 px-4 sm:px-6 lg:px-8">
   <div class="mx-auto max-w-6xl">
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:mb-8">
-      <h2 id="projects-title" data-reveal class="text-title font-semibold text-ink">{t.home.toolsTitle}</h2>
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-8">
+      <div class="min-w-0">
+        <h2 id="projects-title" data-reveal class="text-title font-semibold text-ink">{t.home.toolsTitle}</h2>
+        <p class="project-lead mt-2 max-w-2xl text-base leading-relaxed text-ink-soft">{t.home.toolsLead}</p>
+      </div>
       <a href={localizePath('/tools/', lang)} class="motion-link inline-flex min-h-11 items-center gap-2 font-medium text-accent">
         {t.home.allTools} <ArrowRight size={18} aria-hidden="true" />
       </a>
     </header>
+    <div class="project-metrics" role="group" aria-label={t.home.metrics.label}>
+      {metrics.map(({ value, label, icon: MetricIcon }) => (
+        <div class="project-metric">
+          <MetricIcon size={17} aria-hidden="true" />
+          <strong>{value}</strong>
+          <span>{label}</span>
+        </div>
+      ))}
+    </div>
     <div class="project-grid">
-      {TOOLS.map(tool => {
+      {TOOLS.map((tool, index) => {
         const name = lang === 'zh' ? tool.name : tool.englishName;
         const project = t.about.projects[tool.slug];
         const href = localizePath(`/tools/${tool.slug}/`, lang);
@@ -40,11 +61,31 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
                 alt={tool.coverAlt?.[lang] ?? (tool.slug === 'nikki-doctor' ? t.tools.sampleCover : t.tools.coverAlt.replace('{name}', name).replace('{englishName}', name))} />
             </div>
             <div class="project-info">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h3 class="text-2xl font-semibold tracking-tight"><span class="inline-block" data-preview-title>{name}</span></h3>
-                <span class="text-xs font-medium tabular-nums text-muted">v{release.version} · {t.tools.status[release.status]}</span>
+              <div class="project-title-row">
+                <div class="project-title-block">
+                  <span class="project-mark" aria-hidden="true"><Fallback size={20} strokeWidth={1.8} /></span>
+                  <div class="min-w-0">
+                    <span class="project-index" aria-hidden="true">#{String(index + 1).padStart(2, '0')}</span>
+                    <h3 class="text-2xl font-semibold tracking-tight"><span class="inline-block" data-preview-title>{name}</span></h3>
+                  </div>
+                </div>
+                <span class="project-version text-xs font-medium tabular-nums text-muted">v{release.version} · {t.tools.status[release.status]}</span>
               </div>
-              <p class="mt-2 text-pretty leading-relaxed text-ink-soft">{project.desc}</p>
+              <p class="project-summary mt-3 text-pretty leading-relaxed text-ink-soft">{project.desc}</p>
+              <div class="project-tags" aria-label={lang === 'zh' ? '项目标签' : 'Project tags'}>
+                {project.tags.map(tag => <span class="project-tag">{tag}</span>)}
+              </div>
+              <div class="project-meta" aria-label={lang === 'zh' ? '项目技术信息' : 'Project technical details'}>
+                <span class="project-meta-item" title={t.tools.language}>
+                  <Code2 size={14} aria-hidden="true" /><span class="sr-only">{t.tools.language}</span>{tool.language}
+                </span>
+                <span class="project-meta-item project-meta-platform" title={tool.platforms}>
+                  <Monitor size={14} aria-hidden="true" /><span class="sr-only">{t.tools.platforms}</span><span class="project-meta-value">{tool.platforms}</span>
+                </span>
+                <span class="project-meta-item" title={t.tools.license}>
+                  <ShieldCheck size={14} aria-hidden="true" /><span class="sr-only">{t.tools.license}</span>{tool.license}
+                </span>
+              </div>
               <div class="project-actions">
                 <a class="primary-link after:absolute after:inset-0" href={href} aria-label={`${t.tools.viewDetail} · ${name}`}>
                   {t.tools.viewDetail} <ArrowRight size={16} aria-hidden="true" />
@@ -76,6 +117,27 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
 
 <style>
   #tools { padding-block: clamp(2.5rem, 6svh, 4.5rem); }
+  .project-lead { text-wrap: balance; }
+  .project-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+    margin: 0 0 clamp(1.1rem, 2vw, 1.5rem);
+  }
+  .project-metric {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: .55rem;
+    align-items: center;
+    padding: .85rem .95rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+    border-radius: .85rem;
+    background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
+  }
+  .project-metric svg { grid-row: span 2; color: var(--accent); }
+  .project-metric strong { color: var(--ink); font-size: 1.25rem; line-height: 1; }
+  .project-metric span { color: var(--muted); font-size: .76rem; line-height: 1.2; }
   .project-grid {
     display: grid;
     gap: clamp(1rem, 1.8vw, 1.5rem);
@@ -101,6 +163,26 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
   }
   .project-image[data-image-error] img { display: none; }
   .project-info { min-width: 0; padding: clamp(1rem, 2vw, 1.75rem); padding-bottom: 1rem; }
+  .project-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+  .project-title-block { display: flex; min-width: 0; align-items: flex-start; gap: .7rem; }
+  .project-mark {
+    display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 auto; place-items: center;
+    border-radius: .8rem; color: var(--accent); background: var(--accent-soft);
+  }
+  .project-index { display: block; margin-bottom: .12rem; color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .08em; line-height: 1; }
+  .project-version { flex: 0 0 auto; padding-top: .25rem; text-align: right; }
+  .project-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
+  .project-tag {
+    display: inline-flex; min-height: 1.8rem; align-items: center; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+    border-radius: 999px; padding: .2rem .62rem; color: var(--ink-soft); background: color-mix(in srgb, var(--accent-soft) 54%, var(--surface));
+    font-size: .75rem; font-weight: 600; line-height: 1;
+  }
+  .project-meta { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .55rem .85rem; margin-top: .9rem; color: var(--muted); font-size: .76rem; }
+  .project-meta-item { display: inline-flex; min-width: 0; align-items: center; gap: .35rem; }
+  .project-meta-item svg { flex: 0 0 auto; color: var(--accent); }
+  .project-meta-platform { max-width: 100%; }
+  .project-meta-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .project-actions {
     display: flex;
     flex-wrap: wrap;
@@ -134,6 +216,11 @@ const fallbackIcons = { meowstarmap: Images, flashgaze: ScanSearch, 'nikki-docto
       box-shadow: 0 10px 22px -9px #6c1b3859;
     }
     .project-info { align-self: center; }
+  }
+  @media (max-width: 35.99rem) {
+    .project-metric { padding-inline: .7rem; }
+    .project-metric strong { font-size: 1.1rem; }
+    .project-metric span { font-size: .7rem; }
   }
   @media (min-width: 62rem) {
     .project-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }

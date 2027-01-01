@@ -3,6 +3,22 @@ export const duration = {
   step: 44, press: 90, exit: 150, fast: 170, base: 240, travel: 340, image: 480, slow: 600,
 } as const;
 
+// 共享的空间尺度让 CSS、React 和 Web Animations API 在不同组件里保持同一
+// 移动感。调用处只组合语义名称，不再各自发明接近的像素值。
+export const distance = {
+  control: 2,
+  micro: 4,
+  panel: 8,
+  section: 24,
+  image: 32,
+} as const;
+
+export const stagger = {
+  compact: 28,
+  base: 44,
+  max: 176,
+} as const;
+
 // 等待阈值是实际耗时，触屏也不提前闪现加载指示。
 const busy = { delay: 150, cycle: 800 } as const;
 
@@ -10,6 +26,15 @@ const compact = '(max-width: 767.98px), (pointer: coarse)';
 const compactTime = (ms: number) => Math.round(ms * .82);
 const compactDistance = .65;
 const compactScreen = typeof window === 'undefined' ? undefined : window.matchMedia(compact);
+
+export function prefersReducedMotion() {
+  return typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function motionTier(): 'full' | 'simple' {
+  return prefersReducedMotion() ? 'simple' : 'full';
+}
 
 export function motionMs(ms: number) {
   return compactScreen?.matches ? compactTime(ms) : ms;
@@ -47,9 +72,16 @@ function times(compact = false) {
   ).join(';');
 }
 
+function distances(compact = false) {
+  const scale = compact ? compactDistance : 1;
+  return Object.entries(distance).map(([name, value]) =>
+    '--motion-' + name + ':' + Math.round(value * scale) + 'px'
+  ).join(';');
+}
+
 export const motionStyles = ':root{--motion-distance:1;--busy-delay:' + busy.delay +
-  'ms;--busy-cycle:' + busy.cycle + 'ms;' + times() + ';' +
+  'ms;--busy-cycle:' + busy.cycle + 'ms;' + times() + ';' + distances() + ';' +
   Object.keys(curve).map(name => '--motion-' + name + ':' + easing(name as keyof typeof curve)).join(';') +
-  '}@media ' + compact + '{:root{--motion-distance:' + compactDistance + ';' + times(true) + '}}';
+  '}@media ' + compact + '{:root{--motion-distance:' + compactDistance + ';' + times(true) + ';' + distances(true) + '}}';
 
 export const SPRING_INTERACT = { type: 'spring', stiffness: 380, damping: 35, mass: 0.85 } as const;

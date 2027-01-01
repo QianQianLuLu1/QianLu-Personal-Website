@@ -13,8 +13,25 @@
   :root[data-route-motion="section"]:not([data-theme-changing])::view-transition-new(root) {
     animation: section-arrive var(--duration-travel) var(--motion-enter) both;
   }
+  /* 详情页和返回动作保留很短的方向提示，让内容接管时更有空间连续性。 */
+  :root[data-route-motion="detail"][data-route-direction="forward"]:not([data-theme-changing])::view-transition-new(root) {
+    animation: detail-arrive var(--duration-travel) var(--motion-enter) both;
+  }
+  :root[data-route-motion="return"][data-route-direction="back"]:not([data-theme-changing])::view-transition-new(root) {
+    animation: return-arrive var(--duration-travel) var(--motion-swap) both;
+  }
+  :root[data-route-motion="fade"]:not([data-theme-changing])::view-transition-new(root) {
+    animation: fade-arrive var(--duration-base) var(--motion-ui) both;
+  }
   @keyframes route-depart { to { opacity: 0; } }
   @keyframes section-arrive { from { translate: 0 calc(8px * var(--motion-distance)); } }
+  @keyframes detail-arrive {
+    from { opacity: .9; translate: 0 calc(7px * var(--motion-distance)); scale: .996; }
+  }
+  @keyframes return-arrive {
+    from { opacity: .9; translate: 0 calc(-5px * var(--motion-distance)); scale: .998; }
+  }
+  @keyframes fade-arrive { from { opacity: .72; } }
 
   /* 正文落稳之前交接标题，行数变化时不让两份字形长时间叠在一起。 */
   :root[data-route-motion]::view-transition-group(item-title) { z-index: 1; }

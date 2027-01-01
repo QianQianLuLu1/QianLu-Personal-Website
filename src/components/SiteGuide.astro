@@ -47,6 +47,11 @@ const postHref = localizePath(post ? `/posts/${post.slug}/` : '/posts/', lang);
                 <span data-preview-title>{project.name}</span><Arrow className="size-5 shrink-0 text-accent" aria-hidden="true" />
               </h3>
               <p class="mt-1.5 text-sm leading-relaxed text-ink-soft">{project.desc}</p>
+              <div class="mt-3 flex flex-wrap gap-1.5" aria-label={lang === 'zh' ? '项目标签' : 'Project tags'}>
+                {project.tags.map(tag => (
+                  <span class="rounded-full border border-accent/15 bg-accent-soft px-2.5 py-1 text-xs font-semibold leading-none text-ink-soft">{tag}</span>
+                ))}
+              </div>
             </div>
           </a>
         );

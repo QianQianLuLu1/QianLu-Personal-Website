@@ -364,7 +364,7 @@ test('配置 ADMIN_API_BASE：后台中文源覆盖本地、英文有译文用�
     assert.ok(
       aboutHtml.includes('https://meow.qianqianlulu.cn') &&
         aboutHtml.includes('https://github.com/QianQianLuLu1/FlashGaze'),
-      '关于页项目与生态区块应包含喵星图官网与瞬选灵眸仓库链接'
+      '关于页项目与生态区块应包含喵星图与瞬选灵眸链接'
     )
     for (const [label, html, files] of [
       ['首页', homeHtml, ['photo-01-2k.avif', 'photo-01-2k.webp']],
@@ -414,7 +414,7 @@ test('配置 ADMIN_API_BASE：后台中文源覆盖本地、英文有译文用�
       const hero = html.match(/<section id="home"[\s\S]*?<\/section>/)[0]
       const primary = hero.match(/<a[^>]*hero-btn-primary[^>]*>[\s\S]*?<\/a>/)[0]
       assert.ok(primary.includes('href="#tools"'))
-      assert.ok(primary.includes(prefix ? 'Explore open-source projects' : '看开源项目'))
+      assert.ok(primary.includes(prefix ? 'Explore open-source tools' : '看开源工具'))
       assert.ok(!hero.includes('meow.qianqianlulu.cn'))
       assert.match(html, /id="home-content"[\s\S]+id="tools"[\s\S]+id="latest-posts"[\s\S]+id="gallery"[\s\S]+id="journey"[\s\S]+id="about"/)
       for (const photo of backendPhotos.slice(0, 8)) {

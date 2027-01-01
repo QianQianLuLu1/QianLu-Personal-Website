@@ -344,6 +344,9 @@ button:disabled .submit-label > :last-child::before {
 .form-status[data-state="ok"] { color: var(--accent); }
 .form-status[data-state="error"] { color: var(--form-error); }
 .form-status:not(:empty) { display: flex; align-items: baseline; gap: .55em; }
+.form-status[data-state="ok"], .form-status[data-state="error"] {
+  animation: status-arrive var(--duration-fast) var(--motion-enter);
+}
 .form-status:not(:empty)::before {
   content: '';
   flex: none;
@@ -361,6 +364,9 @@ button:disabled .submit-label > :last-child::before {
   animation: show-status var(--duration-base) var(--motion-enter);
 }
 @keyframes show-status { from { opacity: .4; translate: 0 calc(3px * var(--motion-distance)); } }
+@keyframes status-arrive {
+  from { opacity: .35; translate: 0 var(--motion-micro); }
+}
 @media (max-width: 640px) { .form-status { min-height: 2.5rem; flex-basis: 100%; } }
 
 /* Native top layer keeps both search and photos above the fixed header.
@@ -392,6 +398,9 @@ html:has(.site-dialog[open]) { overflow: hidden; }
 @starting-style {
   .site-dialog[open]::backdrop { opacity: 0; }
 }
+
+/* 运行时切换系统偏好时，CSS 也能立即收束一次性按压光效。 */
+:root[data-motion-tier="simple"] .press-glow[data-glow]::after { animation: none; }
 
 @media (prefers-reduced-motion: reduce), print {
   *, *::before, *::after {

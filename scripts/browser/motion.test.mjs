@@ -197,7 +197,7 @@ for (const engine of engines) {
       assert.equal(await page.evaluate(() => localStorage.getItem('qianlu.theme')), 'light')
     })
 
-    test('React 加载失败时标题在 HTML 就绪时可见，主按钮能定位到三个开源项目', async t => {
+    test('React 加载失败时标题在 HTML 就绪时可见，主按钮能定位到三款开源工具', async t => {
       const page = await visit(t, '/', {}, async page => {
         await page.route('**/*.js', route => route.abort())
         await page.addInitScript(() => {

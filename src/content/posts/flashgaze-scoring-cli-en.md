@@ -1,6 +1,6 @@
 ---
-title: 'FlashGaze: Let AI Take the First Pass Through Your Photos'
-description: 'Score a burst of photos locally with FlashGaze, save the results as JSON, and decide which frames to inspect first. Learn what a vision model receives if you enable it.'
+title: 'FlashGaze: Score a First Pass Locally'
+description: 'Score a burst locally by sharpness and exposure, save the results as JSON, and decide which frames to inspect first. Learn what an optional vision model receives if you enable it.'
 pubDate: 2026-11-06
 updatedDate: 2026-12-30
 lang: en

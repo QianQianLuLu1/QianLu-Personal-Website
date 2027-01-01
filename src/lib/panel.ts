@@ -1,6 +1,16 @@
 import { duration, easing, motionDistance, motionMs, travelTime } from '../components/portfolio/lib/motion';
 
-const playing = new WeakMap<HTMLElement, () => void>();
+const playing = new WeakMap<HTMLElement, (preserve?: boolean) => void>();
+const activePanels = new Set<HTMLElement>();
+
+// 页面进入后台时，继续播放的补间只会浪费资源，还可能在回到页面时
+// 以过期的几何位置结束。所有面板都从当前帧停下，下一次交互会重新取样。
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    for (const panel of [...activePanels]) preservePanel(panel);
+  });
+}
 
 // 仅在展开和重排期间观察内容。观察外框本身会因高度补间逐帧触发重测。
 function watchContent(panel: HTMLElement, animation: Animation, end: Keyframe) {
@@ -40,11 +50,13 @@ export function playFrames(panel: HTMLElement, frames: Keyframe[], ms: number, e
   }
   const animation = panel.animate(frames, { duration: motionMs(ms), easing: easing(ease), fill: 'both' });
   const content = watchContent(panel, animation, frames[frames.length - 1]!);
-  const cancel = () => {
+  const cancel = (preserve = false) => {
     content?.disconnect();
     reduce.removeEventListener('change', settle);
     animation.onfinish = animation.oncancel = null;
     playing.delete(panel);
+    activePanels.delete(panel);
+    if (preserve && typeof animation.commitStyles === 'function') animation.commitStyles();
     animation.cancel();
   };
   const settle = () => {
@@ -53,12 +65,17 @@ export function playFrames(panel: HTMLElement, frames: Keyframe[], ms: number, e
     done?.();
   };
   playing.set(panel, cancel);
+  activePanels.add(panel);
   reduce.addEventListener('change', settle, { once: true });
   animation.onfinish = animation.oncancel = settle;
 }
 
 export function stopPanel(panel: HTMLElement) {
   playing.get(panel)?.();
+}
+
+function preservePanel(panel: HTMLElement) {
+  playing.get(panel)?.(true);
 }
 
 export function movePanel(

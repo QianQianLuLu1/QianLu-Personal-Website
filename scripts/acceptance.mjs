@@ -152,8 +152,8 @@ try {
   // 主按钮始终跳到第二屏的项目区。工具详情、工具源码和站点仓库各有独立入口。
   const enHomeHtml = decodeHtml(enHome.text)
   for (const [label, html, prefix, projectsLabel, postsLabel] of [
-    ['中文首页', home.text, '', '看开源项目', '读最新文章'],
-    ['英文首页', enHome.text, '/en', 'Explore open-source projects', 'Read the latest posts']
+    ['中文首页', home.text, '', '看开源工具', '读最新文章'],
+    ['英文首页', enHome.text, '/en', 'Explore open-source tools', 'Read the latest posts']
   ]) {
     const hero = html.match(/<section id="home"[^>]*>[\s\S]*?<\/section>/)[0]
     const primary = hero.match(/<a[^>]*hero-btn-primary[^>]*>[\s\S]*?<\/a>/)[0]
@@ -164,6 +164,8 @@ try {
     assert.ok(!hero.includes('meow.qianqianlulu.cn'))
     assert.equal(html.match(/<section\b[^>]*\bid="tools"/g)?.length, 1, label)
     const tools = html.match(/<section\b[^>]*\bid="tools"[^>]*>[\s\S]*?<\/section>/)[0]
+    assert.match(tools, /class="project-metrics"/, label + '应显示内容摘要指标')
+    assert.equal(tools.match(/class="project-metric"/g)?.length, 3, label + '应显示三项内容摘要指标')
     const projects = tools.match(/<article\b[^>]*data-project="[^"]+"[^>]*>[\s\S]*?<\/article>/g) ?? []
     assert.equal(projects.length, releases.length, label)
     const external = (block, url) => {
@@ -180,6 +182,8 @@ try {
       assert.match(card, /data-preview-title\b/)
       assert.match(card, /data-preview-cover\b/)
       assert.ok(card.includes('v' + version), slug + ' 首页项目卡应显示正式版本号')
+      assert.equal(card.match(/class="project-tag"/g)?.length, 3, slug + ' 首页项目卡应显示三个项目标签')
+      assert.match(card, /class="project-meta"/, slug + ' 首页项目卡应显示技术信息')
       external(card, 'https://github.com/QianQianLuLu1/' + repo)
     }
     external(tools, 'https://meow.qianqianlulu.cn')
@@ -756,8 +760,8 @@ try {
     '在做的事',
     '全网同名：纤璐不会玩摄影',
     '项目与生态',
-    '喵星图官网',
-    '瞬选灵眸仓库',
+    '喵星图 · 本地相册',
+    '瞬选灵眸 · 本机选片',
     '暖暖诊所'
   ]) {
     assert.ok(aboutHtmlDecoded.includes(text), `中文关于页应包含「${text}」`)
@@ -856,8 +860,8 @@ try {
     'Naraka: Bladepoint',
     "What we're working on",
     'Projects & Ecosystem',
-    'MeowStarMap Website',
-    'FlashGaze Repository',
+    'MeowStarMap · Local album',
+    'FlashGaze · Local picks',
     'Nikki Doctor'
   ]) {
     assert.ok(enAboutHtml.includes(text), `英文关于页应包含「${text}」`)

@@ -193,6 +193,7 @@
       const fade = info.fade || info.back || location.pathname.startsWith('/en/') !== info.url.pathname.startsWith('/en/');
       root.dataset.routeMotion = photo ? 'photo' : item ? (info.back ? 'return' : 'detail') :
         fade ? 'fade' : 'section';
+      root.dataset.routeDirection = info.back ? 'back' : 'forward';
     }
     const skip = () => transition.skipTransition();
     const clear = () => {
@@ -201,6 +202,7 @@
       reduce.removeEventListener('change', skip);
       clearCover?.();
       delete root.dataset.routeMotion;
+      delete root.dataset.routeDirection;
       if (photo) delete photo.dataset.pairedPhoto;
       if (item) {
         root.style.removeProperty('--cover-start');

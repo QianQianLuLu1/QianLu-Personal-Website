@@ -60,8 +60,8 @@ export const PEOPLE: readonly Person[] = [
       en: 'Developer · MeowStarMap 3.0 Plugin Architecture Designer'
     },
     intro: {
-      zh: '我让选片、足迹地图和时光绘卷这些插件能在同一个相册里工作。',
-      en: 'I help tools like FlashGaze, Footprint Map and Time Scroll work together in one photo album.'
+      zh: '我设计喵星图 3.0 的插件架构，让选片、足迹地图和时光绘卷能在同一个相册里工作。',
+      en: 'I designed MeowStarMap 3.0 so tools like FlashGaze, Footprint Map and Time Scroll can work together in one photo album.'
     },
     bio: {
       zh: [

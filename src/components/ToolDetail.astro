@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, ChevronDown, Code2, Download, KeyRound, Monitor, Terminal } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Blocks, ChevronDown, Code2, Download, Gauge, Images, KeyRound, Monitor, ScanSearch, ShieldCheck, Terminal } from 'lucide-react';
 import type { Tool } from '../data/tools';
 import { displayVersion } from '../data/toolChanges';
 import type { SitePost } from '../lib/content';
@@ -44,6 +44,7 @@ const commands = content.quickStart.filter(step => step.standalone);
 const zh = lang === 'zh';
 const guideTitle = meow ? (zh ? '3.0 技术专题' : 'Inside 3.0')
   : flash ? (zh ? '独立 CLI 教程' : 'Standalone CLI guide') : t.tools.guides;
+const featureIcons = [ScanSearch, Images, ShieldCheck, Gauge, Activity] as const;
 const sections = [
   { id: 'overview', title: meow ? (zh ? '照片入库与整理' : 'Photo workflow') : t.tools.overview },
   { id: 'features', title: meow ? (zh ? '外观与交互动效' : 'Appearance and motion') : t.tools.features },
@@ -99,6 +100,20 @@ const sections = [
           <SocialIcon id="github" class="size-4" /> {t.tools.repo}
         </a>
       </div>
+      <dl class="tool-facts mt-7" aria-label={zh ? '工具事实摘要' : 'Tool facts'}>
+        <div class="tool-fact">
+          <dt>{t.tools.version}</dt>
+          <dd><span class="tool-fact-value">v{version.version}</span><span class="tool-fact-note">{t.tools.status[version.status]}</span></dd>
+        </div>
+        <div class="tool-fact">
+          <dt>{t.tools.platforms}</dt>
+          <dd><span class="tool-fact-value">{tool.platforms}</span></dd>
+        </div>
+        <div class="tool-fact">
+          <dt>{t.tools.features}</dt>
+          <dd><span class="tool-fact-value">{content.features.length}</span><span class="tool-fact-note">{zh ? '项能力' : 'capabilities'}</span></dd>
+        </div>
+      </dl>
     </div>
     <div class="card overflow-hidden" data-slot="card" data-image-frame data-preview-cover>
         <Skeleton className="absolute inset-0 rounded-none" />
@@ -146,12 +161,18 @@ const sections = [
           )}
           {!meow && section.id === 'features' && (
             <div class="grid gap-4 sm:grid-cols-2">
-              {content.features.map((feature) => (
-                <div class="border-hairline bg-pine/5 rounded-card border p-4">
-                  <h3 class="text-ink text-sm font-semibold">{feature.title}</h3>
+              {content.features.map((feature, featureIndex) => {
+                const FeatureIcon = featureIcons[featureIndex % featureIcons.length];
+                return (
+                <div class="tool-feature-card border-hairline bg-pine/5 rounded-card border p-4">
+                  <div class="tool-feature-heading">
+                    <span class="tool-feature-icon" aria-hidden="true"><FeatureIcon size={17} strokeWidth={1.8} /></span>
+                    <h3 class="text-ink text-sm font-semibold">{feature.title}</h3>
+                  </div>
                   <p class="text-ink/75 mt-2.5 text-sm leading-relaxed">{feature.description}</p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
           {!meow && section.id === 'quickstart' && (
@@ -264,4 +285,37 @@ const sections = [
   .guide-topics { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .8rem; font-size: .92rem; color: var(--ink-soft); font-weight: 470; }
   .guide-topics span { display: inline-flex; gap: .4rem; align-items: center; }
   .guide-topics :global(svg) { color: var(--accent); }
+  .tool-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .7rem;
+    max-width: 42rem;
+  }
+  .tool-fact {
+    min-width: 0;
+    padding: .85rem .9rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+    border-radius: .9rem;
+    background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface));
+  }
+  .tool-fact dt {
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 650;
+    letter-spacing: .02em;
+  }
+  .tool-fact dd { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: .35rem .5rem; margin-top: .35rem; }
+  .tool-fact-value { min-width: 0; overflow: hidden; color: var(--ink); font-size: .92rem; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-fact-note { color: var(--muted); font-size: .74rem; }
+  .tool-feature-card { transition: border-color var(--duration-fast) var(--motion-ui), background-color var(--duration-fast) var(--motion-ui), translate var(--duration-fast) var(--motion-ui); }
+  .tool-feature-card:hover { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 62%, var(--surface)); translate: 0 -2px; }
+  .tool-feature-heading { display: flex; align-items: center; gap: .65rem; }
+  .tool-feature-icon { display: grid; width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; border-radius: .65rem; color: var(--accent); background: var(--accent-soft); }
+  @media (max-width: 40rem) {
+    .tool-facts { grid-template-columns: 1fr; }
+    .tool-fact dd { margin-top: .25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tool-feature-card { transition: none; }
+  }
 </style>

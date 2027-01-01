@@ -161,6 +161,11 @@ const structuredData = [
         document.documentElement.classList.toggle('dark', dark);
 
         var media = matchMedia('(prefers-reduced-motion: reduce)');
+        var syncMotionTier = function () {
+          document.documentElement.dataset.motionTier = media.matches ? 'simple' : 'full';
+        };
+        syncMotionTier();
+        media.addEventListener?.('change', syncMotionTier);
         var navigationEntry = performance.getEntriesByType?.('navigation')[0];
         if (!location.hash && navigationEntry?.type === 'navigate') {
           document.documentElement.dataset.fresh = '';

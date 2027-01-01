@@ -451,7 +451,7 @@ const featuredPosts = allPosts.slice(0, 3);
         <Hero client:load hero={t.hero} social={t.social} socialTitle={t.about.socialTitle}
           hasPosts={featuredPosts.length > 0} />
         <div id="home-content" class="scroll-mt-19">
-          <ProjectShowcase lang={lang} />
+          <ProjectShowcase lang={lang} articleCount={allPosts.length} photoCount={photos.length} />
           <section id="latest-posts" class="section-band scroll-mt-19 py-16 sm:py-22" aria-labelledby="latest-title">
             <div class="container mx-auto px-4 sm:px-6 lg:px-8">
               <div class="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">

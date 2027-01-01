@@ -1,14 +1,14 @@
-# 纤璐不会玩摄影 · 开源项目与摄影博客
+# 纤璐不会玩摄影 · 开源工具与摄影博客
 
 [中文站](https://www.qianqianlulu.cn/) · [English](https://www.qianqianlulu.cn/en/) · [本站源码](https://github.com/QianQianLuLu1/QianLu-Personal-Website)　｜　[本地开发](#常用命令) · [架构](#技术栈) · [内容维护](#内容维护) · [部署](#部署)
 
-纤璐不会玩摄影与本兮味的紫诏共同维护这个中英双语网站。在这里体验三款开源工具的交互示例，浏览摄影作品，查阅《无限暖暖》PC 指南。
+纤璐不会玩摄影与本兮味的紫诏共同维护这个中英双语个人博客。这里提供三款开源工具的站内演示与使用资料，记录摄影作品，并整理《无限暖暖》PC 排障和画质指南。
 
 `Astro 7 SSR`　`Node.js ≥ 22.23.4`　`React 19`　`TypeScript`　`Tailwind CSS 4`
 
-## 开源项目
+## 开源工具
 
-[![首页开源项目展区，左侧是喵星图相册，右侧是瞬选灵眸选片和暖暖诊所模拟报告](docs/images/projects.webp)](https://www.qianqianlulu.cn/#tools)
+[![首页开源工具展区，左侧是喵星图相册，右侧是瞬选灵眸本机选片和暖暖诊所模拟报告](docs/images/projects.webp)](https://www.qianqianlulu.cn/#tools)
 
 | 项目 | 站内体验 | 源码 | 正式版 |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@
 
 <table>
   <tr>
-    <td width="84%"><a href="docs/images/home.webp"><img src="docs/images/home.webp" alt="浅色桌面首页，主按钮进入开源项目，副按钮进入最新文章" width="100%"></a></td>
+    <td width="84%"><a href="docs/images/home.webp"><img src="docs/images/home.webp" alt="浅色桌面首页，主按钮进入开源工具，副按钮进入最新文章" width="100%"></a></td>
     <td width="16%"><a href="docs/images/mobile.webp"><img src="docs/images/mobile.webp" alt="暗色手机首页的纵向项目列表与源码入口" width="100%"></a></td>
   </tr>
 </table>
@@ -37,7 +37,7 @@
 | [作品集](https://www.qianqianlulu.cn/gallery/) | 按题材筛选照片，查看大图和拍摄参数，分享单张作品 | [相册与拍摄资料](#作品集照片) |
 | [文章](https://www.qianqianlulu.cn/posts/) | 按年份、分类或标签找文章，跨语言搜索摄影笔记和计算机科普 | [中文稿与译文](#写文章) |
 | [开源工具](https://www.qianqianlulu.cn/tools/) | 查看使用指南、安装步骤与版本记录 | [工具资料](#新增开源工具) |
-| [关于](https://www.qianqianlulu.cn/about/) | 认识两位维护者，找到摄影、文章和工具入口 | [站点与人物简介](#关于页) |
+| [关于](https://www.qianqianlulu.cn/about/) | 认识两位维护者，查看各自负责的工具、摄影和文章入口 | [站点与人物简介](#关于页) |
 | [留言板](https://www.qianqianlulu.cn/guestbook/) · [友链](https://www.qianqianlulu.cn/links/) | 给作者留言、评论文章或申请交换友链 | [公开表单](#浏览器请求) |
 
 ### 关于页
@@ -334,7 +334,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 工具卡、侧栏、详情页和结构化数据采用列表中第一条 `stable` 记录，没有正式版时采用首条记录。普通工具详情页仅在有正式版时显示下载按钮，否则链接到快速开始。喵星图专用首屏直接链接到所选记录的 `url`。结构化数据始终写入版本号，仅正式版包含 `downloadUrl`。
 
-发版时同步核对快速开始中的包名、安装说明、双语摘要和[项目表](#开源项目)。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
+发版时同步核对快速开始中的包名、安装说明、双语摘要和[工具表](#开源工具)。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
 
 ### 维护喵星图图文导览
 
@@ -363,7 +363,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 ## 页面结构与主题
 
-首页依次展示品牌首屏、[开源项目](src/components/ProjectShowcase.astro)、最新文章、作品预览、摄影之路和两位维护者的简介。浅色和深色主题共用布局，启用「减少动态效果」时仍保留选中、焦点和文字反馈。
+首页依次展示品牌首屏、[开源工具](src/components/ProjectShowcase.astro)、工具数量与内容数量摘要、最新文章、作品预览、摄影之路和两位维护者的简介。浅色和深色主题共用布局，启用「减少动态效果」时仍保留选中、焦点和文字反馈。
 
 <details>
 <summary>首页导航、侧栏、维护者资料与主题</summary>
@@ -402,10 +402,10 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 | 图片细节、首屏编排 | 480 / 600 毫秒 |
 
 - **控件与导航**　[共享样式](src/styles/motion.css)和[按压事件](src/components/portfolio/lib/press.ts)覆盖原生控件、React 组件和动态按钮。整卡的主操作与分类、源码、更新日志等辅助操作各自响应。导航标记按剩余距离调整移动时长，`aria-current` 始终标明真实栏目。换肤期间暂停局部换色，缺少快照支持时同帧应用主题。
-- **跨页衔接**　[导航脚本](src/lib/navigation-motion.js)在文档头部运行。支持跨文档 View Transitions 和 Navigation API 时，[转场样式](src/styles/navigation-motion.css)区分栏目、语言、详情往返和照片。入口可以带 `#tools` 等锚点，目标页的普通锚点仍交给浏览器定位。仅支持跨页快照时，普通页面整页淡化，有锚点时直接定位。
+- **跨页衔接**　[导航脚本](src/lib/navigation-motion.js)在文档头部运行。支持跨文档 View Transitions 和 Navigation API 时，[转场样式](src/styles/navigation-motion.css)区分栏目、语言、详情往返和照片，并记录前进与返回方向。入口可以带 `#tools` 等锚点，目标页的普通锚点仍交给浏览器定位。仅支持跨页快照时，普通页面整页淡化，有锚点时直接定位。
 - **共享元素**　共享入口最多等 150 毫秒让流式正文到达。慢图只在转场时长内保留旧封面。工具卡与详情页之间有封面衔接时，标题在两端淡出和淡入，避免文字扫过图片。`qianlu.openers` 最多保留八条入口记录，包含历史键、目标路径、入口序号、封面标记与圆角、搜索标记，不记录搜索词。
 - **首屏与阅读**　标题周围的取景框收拢一次，读者开始操作时立即结束入场。桌面端优先使用 CSS 滚动时间线，精细指针环境缺少支持时才加载 GSAP 和 ScrollTrigger。背景可手动暂停，页面隐藏、首屏离屏或打开菜单、弹窗时暂停装饰动画。Canvas 光斑停稳后停止请求帧。[滚动入场](src/lib/scrollEntrance.ts)只作用于首次从下缘进入的区块标题和摄影之路图示与配图。点击页内锚点后，滚动结束时只强调最后选中的可见标题。回退保留原生定位，长目录仅滚动自身。
-- **面板与列表**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。展开或重排时临时观察子元素的尺寸变化，图片加载或文字换行后重新计算终点。搜索、图库和专题样片共用 FLIP 重排。用 `capturePositions` 记录可见位置，更新 DOM 后调用 `moveRetained` 批量测量和移动保留项。超过半个可视区域的位移改为就地淡入。
+- **面板与列表**　[面板动画](src/lib/panel.ts)使用 Web Animations API，每个元素只保留一个有效过渡。菜单、侧栏和[原生折叠项](src/lib/disclosures.ts)从当前帧反向开合。展开或重排时临时观察子元素的尺寸变化，图片加载或文字换行后重新计算终点。搜索、图库和专题样片共用 FLIP 重排。用 `capturePositions` 记录可见位置，更新 DOM 后调用 `moveRetained` 批量测量和移动保留项。超过半个可视区域的位移改为就地淡入。页面进入后台时统一停止正在播放的面板补间。
 - **搜索与表单**　搜索在输入法确认后更新，高亮背景沿用改词前的屏幕位置，退场结果立即退出键盘导航。键盘和点击使用同一结果链接。复制和提交状态预留文字空间，立即更新文字并拦截重复操作。加载图标延迟 `--busy-delay`（150 毫秒）显示，避免短请求闪烁。[表单反馈](src/lib/formFeedback.ts)将错误提示放在对应字段旁，读屏使用固定的状态区。关闭 JavaScript 时，公开表单改为显示使用说明。
 - **图片与手势**　图库用 Framer Motion 处理筛选、翻页和拖动回弹。同一帧内失效的缩略图合并重排。搜索和两类图片预览使用原生 `dialog`。手势绑定到固定取景框，等待解码时仍能反向拖动。灯箱序号和地址即时响应，照片、标题及参数在解码后同步切换。大图加载失败时保留同一张照片的可用缩略图并提示。[图片开合](src/components/portfolio/lib/photo-motion.ts)按缩略图实际裁切范围和圆角还原取景，旋转设备时结束旧坐标上的动画。
 - **喵星图演示**　[选项切换](src/components/meow/choices.ts)保留原生单选和键盘行为。通过 `data-ms-selector` 和 `aria-controls` 关联局部选项和预览。切换截图、地图点位和剪辑时间时，上一张画面保留到新图就绪，连续改选或关闭外层时清理临时层与监听器。
