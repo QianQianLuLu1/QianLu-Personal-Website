@@ -42,9 +42,9 @@
 
 ### 关于页
 
-从首页的维护者卡片可直达个人简介。关于页把项目入口放在摄影和文章之前。下面的本地预览未连接相册，摄影入口指向摄影手记。
+从首页的维护者卡片可直达个人简介。关于页把工具卡片放在摄影和文章导览之前。下面的本地预览未连接相册，摄影入口指向摄影手记。
 
-![关于页的项目封面、摄影和文章导览](docs/images/about.webp)
+![关于页的工具卡片、摄影和文章导览](docs/images/about.webp)
 
 </details>
 
@@ -84,7 +84,7 @@ npm run dev
 
 缺少 Playwright 浏览器时，可用 `npx playwright install chromium firefox webkit` 安装。[浏览器测试](scripts/browser/motion.test.mjs)使用本地 SSR、模拟图库与拦截的表单响应。已有最新构建时，可以直接执行 `node --test scripts/browser/motion.test.mjs`。环境变量 `BROWSER_ENGINE` 可设为 `chromium`、`firefox` 或 `webkit`，只运行指定引擎。触屏滑动使用 Chromium 的触控事件模拟。
 
-要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会加载[连续操作](scripts/browser/continuity.mjs)、[跨页导航](scripts/browser/navigation.mjs)、[搜索与表单](scripts/browser/feedback.mjs)、[图片与手势](scripts/browser/media-continuity.mjs)和[喵星图](scripts/browser/meow.mjs)用例，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢图与脚本延迟、加载失败、浏览器前进和返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。Chromium 还会统计连续 20 次改词引发的布局次数，上限为 44 次。
+要单独检查交互，可以在最新构建上执行 `node --test --test-name-pattern="灯箱|搜索|折叠|截图|减少动效" scripts/browser/motion.test.mjs`。主测试会加载[连续操作](scripts/browser/continuity.mjs)、[跨页导航](scripts/browser/navigation.mjs)、[搜索与表单](scripts/browser/feedback.mjs)、[图片与手势](scripts/browser/media-continuity.mjs)和[喵星图](scripts/browser/meow.mjs)用例，采集过渡帧、元素位置和焦点。覆盖输入法组词、慢图与脚本延迟、加载失败、浏览器前进和返回、运行时切换减少动效，以及 320 至 1920 像素的双语布局。
 
 </details>
 
@@ -117,16 +117,16 @@ flowchart TD
 
 | 路径 | 维护内容 |
 | --- | --- |
-| [public/](public/) | `projects/` 工具封面、`bg/` 图片、`favicon.svg` 和 `favicon.ico` |
+| [public/](public/) | `projects/` 工具封面、喵星图导览截图与示例图、授权文件，`bg/` 背景图、`favicon.svg` 和 `favicon.ico` |
 | [src/content/posts/](src/content/posts/) | 中文源文章与英文译文，字段由 [content.config.ts](src/content.config.ts) 校验 |
-| [src/data/](src/data/) | 站点设置、工具、摄影阶段、照片补充资料、维护者、社交平台和[搜索文案](src/data/search.ts) |
+| [src/data/](src/data/) | 站点设置、工具、摄影阶段、照片补充资料、维护者、社交平台、喵星图导览与插件数据、更新日志和[搜索文案](src/data/search.ts) |
 | [src/i18n/](src/i18n/) | `ui.ts` 中的语言元数据与界面文案，`utils.ts` 中的本地化路径映射 |
 | [src/layouts/BaseLayout.astro](src/layouts/BaseLayout.astro) | 页面头部、语言链接、JSON-LD、主题和访问统计 |
-| [src/components/](src/components/) | 导航、侧栏、文章卡片、搜索、留言、友链申请、图库及 `portfolio/` 视觉组件 |
-| [src/lib/](src/lib/) | 内容读取、`posts/` 来源和相关阅读、`photos.ts` 照片处理、`search.ts` 检索、`feed.ts` 订阅源及 `sitemap.ts` 站点地图 |
+| [src/components/](src/components/) | 导航、侧栏、文章卡片、搜索、留言、友链申请、图库、喵星图专题及 `portfolio/` 视觉组件 |
+| [src/lib/](src/lib/) | 内容读取、`posts/` 来源和相关阅读、`photos.ts` 照片处理、`search.ts` 检索、`feed.ts` 订阅源、`sitemap.ts` 站点地图、`routes.ts` 路由，以及动效、面板、滚动与表单辅助 |
 | [src/pages/](src/pages/) | 中英文通配路由、404 页面、RSS、站点地图、`robots.txt`、`llms.txt` 和 [search-index.json.ts](src/pages/search-index.json.ts) 等端点文件 |
 | [src/middleware.ts](src/middleware.ts) | 页面尾斜杠重定向及 HTML 缓存头 |
-| [src/styles/](src/styles/) | `portfolio.css` 提供主题和视觉样式，`global.css` 包含页面和阅读样式，`motion.css` 提供共享动效 |
+| [src/styles/](src/styles/) | `portfolio.css` 提供主题和视觉样式，`global.css` 包含页面和阅读样式，`motion.css` 与 `navigation-motion.css` 提供共享动效与跨页转场样式 |
 
 </details>
 
@@ -225,7 +225,7 @@ bundled: false
 
 该专题未设置 `bundled`。后台成功返回的中文列表中缺少该键时，两种语言的文章和工具详情中的专题入口一起隐藏。未配置后台或请求失败时，仍能从本地稿读取专题。
 
-同步修改[英文稿](src/content/posts/meowstarmap-3-0-en.md)时保留相应位置的 `<!-- meow:… -->` 标记。[专题组件](src/components/meow/Article.astro)只为这篇文章的指定标记插入图解。除架构、流程、插槽和权限外，`runtime` 对照三类插件的运行位置，`decoder` 对照两代解码器，`staging` 展示四种文件入库结果，`limits` 展示媒体与网络配额。普通后台 Markdown 可直接接管，无须复制图解。插槽与权限说明在 [meowApi.ts](src/data/meowApi.ts) 中维护。
+同步修改[英文稿](src/content/posts/meowstarmap-3-0-en.md)时保留相应位置的 `<!-- meow:… -->` 标记。[专题组件](src/components/meow/Article.astro)识别 `architecture`、`runtime`、`scan`、`photo`、`decoder`、`trash`、`install`、`lifecycle`、`pair`、`slots`、`permissions`、`staging`、`limits` 共 13 类标记，只为这篇文章的指定位置插入图解或示例图：`runtime` 对照三类插件的运行位置，`decoder` 对照两代解码器，`staging` 展示四种文件入库结果，`limits` 展示媒体与网络配额；`scan`、`trash`、`install`、`lifecycle`、`pair` 渲染为流程或路径图示，`photo` 插入示例照片，`slots` 与 `permissions` 来自 [meowApi.ts](src/data/meowApi.ts)。普通后台 Markdown 可直接接管，无须复制图解。
 
 ### 计算机科普与相关阅读
 
@@ -332,7 +332,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 更新日志按数组顺序显示，首条默认展开。开发记录在前，带日期的记录按日期倒序排列。工具卡可直达 `/tools/<slug>/#changelog` 和对应的英文页面。
 
-工具卡、侧栏、详情页和结构化数据采用列表中第一条 `stable` 记录，没有正式版时采用首条记录。普通工具详情页仅在有正式版时显示下载按钮，否则链接到快速开始。喵星图专用首屏直接链接到所选记录的 `url`。结构化数据始终写入版本号，仅正式版包含 `downloadUrl`。
+工具卡、侧栏、详情页和结构化数据采用列表中第一条 `stable` 记录，没有正式版时采用首条记录。普通工具详情页仅在有正式版时显示下载按钮，否则链接到快速开始。喵星图专用首屏链接到 `displayVersion` 选出的当前展示版本记录的 `url`。结构化数据始终写入版本号，仅正式版包含 `downloadUrl`。
 
 发版时同步核对快速开始中的包名、安装说明、双语摘要和[工具表](#开源工具)。[版本测试](scripts/toolChanges.test.mjs)与[页面验收](scripts/acceptance.mjs)还会核对版本、日志条数和下载地址。
 
@@ -363,7 +363,7 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 ## 页面结构与主题
 
-首页依次展示品牌首屏、[开源工具](src/components/ProjectShowcase.astro)、工具数量与内容数量摘要、最新文章、作品预览、摄影之路和两位维护者的简介。浅色和深色主题共用布局，启用「减少动态效果」时仍保留选中、焦点和文字反馈。
+首页依次展示品牌首屏、[开源工具](src/components/ProjectShowcase.astro)展区（含工具/文章/作品数量摘要与三张工具卡）、最新文章、作品预览、摄影之路和两位维护者的简介。浅色和深色主题共用布局，启用「减少动态效果」时仍保留选中、焦点和文字反馈。
 
 <details>
 <summary>首页导航、侧栏、维护者资料与主题</summary>
@@ -378,13 +378,13 @@ export const PHOTO_DETAILS: Readonly<Record<string, PhotoDetails>> = {
 
 [people.ts](src/data/people.ts) 维护姓名、GitHub 头像、角色、双语简介和站外链接。首页卡片使用 `intro`，`/about/` 与 `/en/about/` 的完整介绍使用 `bio`。横幅提供人物卡片锚点，头像加载失败时显示姓名首字。页面的 `AboutPage` 结构化数据引用两位维护者的 `Person` 信息。
 
-[关于页导览](src/components/SiteGuide.astro) 使用当前语言的链接。三个入口按下表展示。
+关于页先展示 [项目与生态](src/components/SiteGuide.astro) 区块的三张工具卡与「全部工具」入口，再展示「探索本站」区块的摄影、文章两个导览入口。入口均使用当前语言的链接，展示与回退规则如下。
 
 | 入口 | 优先展示 | 没有可用内容时 |
 | --- | --- | --- |
 | 摄影 | 首张作品作封面，链接到作品集。浏览器加载首图失败时改用主题背景，链接不变 | 服务端未取得有效作品时，使用主题背景，链接到最新摄影文章。没有摄影文章时定位到首页摄影之路（`#journey`） |
 | 文章 | 推荐最新的计算机科普文章，显示分类和阅读时长 | 改用最新文章。没有文章时链接到文章列表 |
-| 开源工具 | 从 `TOOLS` 读取封面，三张卡分别前往喵星图官网、瞬选灵眸仓库和暖暖诊所详情页 | 「全部工具」始终链接到当前语言的工具列表 |
+| 项目与生态（工具卡） | 从 `TOOLS` 读取封面，三张卡分别前往喵星图官网、瞬选灵眸仓库和暖暖诊所详情页 | 三张工具卡始终渲染；「全部工具」始终链接到当前语言的工具列表 |
 
 </details>
 
